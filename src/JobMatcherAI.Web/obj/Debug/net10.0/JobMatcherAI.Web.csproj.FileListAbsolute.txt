@@ -355,3 +355,4 @@ D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\JobMatcherAI.Web.gen
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\ref\JobMatcherAI.Web.dll
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\AI\Prompts\extract_cv_profile_v1.txt
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\AI\Prompts\extract_cv_user_v1.txt
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\JobMatcherAI.Web.sourcelink.json

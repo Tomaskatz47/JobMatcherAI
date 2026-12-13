@@ -1597,7 +1597,8 @@
           "JobMatcherAI.Domain": "1.0.0",
           "MediatR": "15.0.0",
           "Microsoft.EntityFrameworkCore": "10.0.0",
-          "Microsoft.Extensions.AI.Abstractions": "11.1.0"
+          "Microsoft.Extensions.AI.Abstractions": "11.1.0",
+          "Microsoft.Extensions.Hosting.Abstractions": "10.0.0"
         },
         "compile": {
           "bin/placeholder/JobMatcherAI.Application.dll": {}

@@ -12,7 +12,8 @@
           "JobMatcherAI.Domain": "1.0.0",
           "MediatR": "15.0.0",
           "Microsoft.EntityFrameworkCore": "10.0.16",
-          "Microsoft.Extensions.AI.Abstractions": "11.1.0"
+          "Microsoft.Extensions.AI.Abstractions": "11.1.0",
+          "Microsoft.Extensions.Hosting.Abstractions": "10.0.16"
         },
         "runtime": {
           "JobMatcherAI.Application.dll": {}
@@ -103,6 +104,17 @@
           }
         }
       },
+      "Microsoft.Extensions.Configuration.Abstractions/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Configuration.Abstractions.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
       "Microsoft.Extensions.DependencyInjection/10.0.16": {
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16"
@@ -117,6 +129,44 @@
       "Microsoft.Extensions.DependencyInjection.Abstractions/10.0.16": {
         "runtime": {
           "lib/net10.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Diagnostics.Abstractions/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Diagnostics.Abstractions.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.FileProviders.Abstractions/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.FileProviders.Abstractions.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Hosting.Abstractions/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Diagnostics.Abstractions": "10.0.16",
+          "Microsoft.Extensions.FileProviders.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Hosting.Abstractions.dll": {
             "assemblyVersion": "10.0.0.0",
             "fileVersion": "10.0.1626.57010"
           }
@@ -280,6 +330,13 @@
       "path": "microsoft.extensions.caching.memory/10.0.16",
       "hashPath": "microsoft.extensions.caching.memory.10.0.16.nupkg.sha512"
     },
+    "Microsoft.Extensions.Configuration.Abstractions/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-v/yNkEOxCtEZZ4BwirjeqhdAW5pM9XuwApYMtrxkfe02ebgAdA6puBA2LBPik9iWC8fE5HPfmnlBgmgJZSMO0A==",
+      "path": "microsoft.extensions.configuration.abstractions/10.0.16",
+      "hashPath": "microsoft.extensions.configuration.abstractions.10.0.16.nupkg.sha512"
+    },
     "Microsoft.Extensions.DependencyInjection/10.0.16": {
       "type": "package",
       "serviceable": true,
@@ -293,6 +350,27 @@
       "sha512": "sha512-kKh8j78Ec09QGH5Vp82pHxlPIa6U1svZPpGDdKSLK9/3sj02Ot93CDLGZQe8rX8T0ga8dGmD4cOJM302qwMzxw==",
       "path": "microsoft.extensions.dependencyinjection.abstractions/10.0.16",
       "hashPath": "microsoft.extensions.dependencyinjection.abstractions.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Diagnostics.Abstractions/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-z2Xs4vOvYF2ptS0joJFza6VyOZDe8AuN+9q+e45UBvseXQmtOfr4Zjjofde2EkhqRpI2nRIGqDkr1F6cm+IEhQ==",
+      "path": "microsoft.extensions.diagnostics.abstractions/10.0.16",
+      "hashPath": "microsoft.extensions.diagnostics.abstractions.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.FileProviders.Abstractions/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-WWHxijbd/fCZ6axCg3W7OdNwyxUF/iaY9zATcGFrORNhLsVHNcrJfmV6ka4zF5Pv+zS8uOsxzVP39WrkQYG1lg==",
+      "path": "microsoft.extensions.fileproviders.abstractions/10.0.16",
+      "hashPath": "microsoft.extensions.fileproviders.abstractions.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Hosting.Abstractions/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-5MTxjdycA9YNO6xnPaRh/MJjZhZwsp8EOfHyiwU357mxCophXseDYflEpdiUtcvuHtS3SS7iQIkXYRiTKkQwiQ==",
+      "path": "microsoft.extensions.hosting.abstractions/10.0.16",
+      "hashPath": "microsoft.extensions.hosting.abstractions.10.0.16.nupkg.sha512"
     },
     "Microsoft.Extensions.Logging/10.0.16": {
       "type": "package",

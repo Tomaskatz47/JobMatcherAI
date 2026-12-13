@@ -298,3 +298,4 @@ D:\Code\JobMatcherAI\tests\JobMatcherAI.Evals\obj\Debug\net10.0\JobMatcherAI.Eva
 D:\Code\JobMatcherAI\tests\JobMatcherAI.Evals\obj\Debug\net10.0\ref\JobMatcherAI.Evals.dll
 D:\Code\JobMatcherAI\tests\JobMatcherAI.Evals\bin\Debug\net10.0\AI\Prompts\extract_cv_profile_v1.txt
 D:\Code\JobMatcherAI\tests\JobMatcherAI.Evals\bin\Debug\net10.0\AI\Prompts\extract_cv_user_v1.txt
+D:\Code\JobMatcherAI\tests\JobMatcherAI.Evals\obj\Debug\net10.0\JobMatcherAI.Evals.sourcelink.json

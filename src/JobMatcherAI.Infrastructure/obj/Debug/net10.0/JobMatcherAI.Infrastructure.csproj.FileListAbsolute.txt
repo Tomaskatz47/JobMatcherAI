@@ -146,3 +146,4 @@ D:\Code\JobMatcherAI\src\JobMatcherAI.Infrastructure\obj\Debug\net10.0\JobMatche
 D:\Code\JobMatcherAI\src\JobMatcherAI.Infrastructure\obj\Debug\net10.0\ref\JobMatcherAI.Infrastructure.dll
 D:\Code\JobMatcherAI\src\JobMatcherAI.Infrastructure\bin\Debug\net10.0\AI\Prompts\extract_cv_profile_v1.txt
 D:\Code\JobMatcherAI\src\JobMatcherAI.Infrastructure\bin\Debug\net10.0\AI\Prompts\extract_cv_user_v1.txt
+D:\Code\JobMatcherAI\src\JobMatcherAI.Infrastructure\obj\Debug\net10.0\JobMatcherAI.Infrastructure.sourcelink.json

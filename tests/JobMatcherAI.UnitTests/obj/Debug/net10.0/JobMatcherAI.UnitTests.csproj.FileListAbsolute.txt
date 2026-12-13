@@ -118,3 +118,8 @@ D:\Code\JobMatcherAI\tests\JobMatcherAI.UnitTests\bin\Debug\net10.0\Microsoft.Ex
 D:\Code\JobMatcherAI\tests\JobMatcherAI.UnitTests\bin\Debug\net10.0\Microsoft.Extensions.Logging.dll
 D:\Code\JobMatcherAI\tests\JobMatcherAI.UnitTests\bin\Debug\net10.0\Microsoft.Extensions.Options.dll
 D:\Code\JobMatcherAI\tests\JobMatcherAI.UnitTests\bin\Debug\net10.0\Microsoft.Extensions.Primitives.dll
+D:\Code\JobMatcherAI\tests\JobMatcherAI.UnitTests\obj\Debug\net10.0\JobMatcherAI.UnitTests.sourcelink.json
+D:\Code\JobMatcherAI\tests\JobMatcherAI.UnitTests\bin\Debug\net10.0\Microsoft.Extensions.Configuration.Abstractions.dll
+D:\Code\JobMatcherAI\tests\JobMatcherAI.UnitTests\bin\Debug\net10.0\Microsoft.Extensions.Diagnostics.Abstractions.dll
+D:\Code\JobMatcherAI\tests\JobMatcherAI.UnitTests\bin\Debug\net10.0\Microsoft.Extensions.FileProviders.Abstractions.dll
+D:\Code\JobMatcherAI\tests\JobMatcherAI.UnitTests\bin\Debug\net10.0\Microsoft.Extensions.Hosting.Abstractions.dll

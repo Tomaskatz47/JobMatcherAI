@@ -2,6 +2,9 @@ using JobMatcherAI.Application.Common.Interfaces;
 using JobMatcherAI.Infrastructure.AI.Services;
 using JobMatcherAI.Infrastructure.Documents;
 using JobMatcherAI.Infrastructure.Persistence;
+using JobMatcherAI.Infrastructure.Scraping;
+using JobMatcherAI.Infrastructure.Scraping.Common;
+using JobMatcherAI.Infrastructure.Scraping.Portals;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
@@ -76,6 +79,22 @@ public static class DependencyInjection
         services.AddScoped<ICvParserService, CompositeCvParserService>();
         services.AddScoped<ICvProfileExtractor, LlmProfileExtractor>();
         services.AddScoped<IEmbeddingService, OpenAiEmbeddingService>();
+
+        // Scraping Infrastructure & Portals
+        services.AddSingleton<PlaywrightBrowserFactory>();
+        services.AddSingleton<ScraperResiliencePolicies>();
+
+        services.AddHttpClient(GetOnBoardApiScraper.HttpClientName, client =>
+        {
+            client.BaseAddress = new Uri("https://www.getonbrd.com/");
+            client.DefaultRequestHeaders.Add("Accept", "application/json");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        })
+        .AddStandardResilienceHandler();
+
+        services.AddScoped<IJobPortalScraper, GetOnBoardApiScraper>();
+        services.AddScoped<IJobPortalScraper, BumeranPlaywrightScraper>();
+        services.AddScoped<IJobScrapingOrchestrator, JobScrapingOrchestrator>();
 
         return services;
     }

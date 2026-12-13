@@ -1,12 +1,16 @@
 using JobMatcherAI.Application;
+using JobMatcherAI.Application.Features.JobScraping;
 using JobMatcherAI.Infrastructure;
 using JobMatcherAI.Web.Components;
+using JobMatcherAI.Web.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<IScrapingProgressNotifier, SignalRScrapingProgressNotifier>();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
@@ -25,6 +29,7 @@ app.UseHttpsRedirection();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+app.MapHub<ScrapingProgressHub>("/hubs/scraping");
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

@@ -13,3 +13,4 @@ D:\Code\JobMatcherAI\src\JobMatcherAI.Application\obj\Debug\net10.0\JobMatcherAI
 D:\Code\JobMatcherAI\src\JobMatcherAI.Application\obj\Debug\net10.0\refint\JobMatcherAI.Application.dll
 D:\Code\JobMatcherAI\src\JobMatcherAI.Application\obj\Debug\net10.0\JobMatcherAI.Application.pdb
 D:\Code\JobMatcherAI\src\JobMatcherAI.Application\obj\Debug\net10.0\ref\JobMatcherAI.Application.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Application\obj\Debug\net10.0\JobMatcherAI.Application.sourcelink.json

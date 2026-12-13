@@ -71,6 +71,10 @@
             "Microsoft.Extensions.AI.Abstractions": {
               "target": "Package",
               "version": "[11.1.0, )"
+            },
+            "Microsoft.Extensions.Hosting.Abstractions": {
+              "target": "Package",
+              "version": "[10.*, )"
             }
           },
           "imports": [
