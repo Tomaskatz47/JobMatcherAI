@@ -1,0 +1,7 @@
+Analiza el siguiente currículum y extrae el perfil estructurado siguiendo el esquema JSON definido.
+
+Fecha de referencia actual: {{CURRENT_DATE}}
+
+<cv_text>
+{{RAW_CV_TEXT}}
+</cv_text>

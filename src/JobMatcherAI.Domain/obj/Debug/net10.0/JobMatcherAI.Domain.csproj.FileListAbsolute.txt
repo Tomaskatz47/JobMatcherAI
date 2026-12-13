@@ -1,0 +1,11 @@
+D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\bin\Debug\net10.0\JobMatcherAI.Domain.deps.json
+D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\bin\Debug\net10.0\JobMatcherAI.Domain.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\bin\Debug\net10.0\JobMatcherAI.Domain.pdb
+D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\obj\Debug\net10.0\JobMatcherAI.Domain.GeneratedMSBuildEditorConfig.editorconfig
+D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\obj\Debug\net10.0\JobMatcherAI.Domain.AssemblyInfoInputs.cache
+D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\obj\Debug\net10.0\JobMatcherAI.Domain.AssemblyInfo.cs
+D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\obj\Debug\net10.0\JobMatcherAI.Domain.csproj.CoreCompileInputs.cache
+D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\obj\Debug\net10.0\JobMatcherAI.Domain.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\obj\Debug\net10.0\refint\JobMatcherAI.Domain.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\obj\Debug\net10.0\JobMatcherAI.Domain.pdb
+D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\obj\Debug\net10.0\ref\JobMatcherAI.Domain.dll
