@@ -358,3 +358,4 @@ D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\Microsoft.AspNetCore
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\0wl7au5oip-{0}-sjdnwu7srn-sjdnwu7srn.gz
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\9sujkgwaiy-{0}-9sw0s0t52s-9sw0s0t52s.gz
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\gqst8y0rtc-{0}-9sw0s0t52s-9sw0s0t52s.gz
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\AI\Prompts\evaluate_job_fit_v1.txt

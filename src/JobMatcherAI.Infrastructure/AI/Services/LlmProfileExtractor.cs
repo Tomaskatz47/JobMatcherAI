@@ -1,3 +1,4 @@
+using System.ClientModel;
 using JobMatcherAI.Application.Common.Interfaces;
 using JobMatcherAI.Application.DTOs;
 using Microsoft.Extensions.AI;
@@ -46,14 +47,30 @@ public sealed class LlmProfileExtractor(
             "Extrayendo perfil estructurado desde CV ({TextLength} caracteres) con Temperature=0.0.",
             rawCvText.Length);
 
-        var response = await chatClient.GetResponseAsync<ExtractedProfileDto>(
-            messages,
-            options,
-            cancellationToken: ct);
+        try
+        {
+            var response = await chatClient.GetResponseAsync<ExtractedProfileDto>(
+                messages,
+                options,
+                cancellationToken: ct);
 
-        return response.Result
-            ?? throw new InvalidOperationException(
-                "El modelo de IA no devolvió un perfil estructurado válido.");
+            return response.Result
+                ?? throw new InvalidOperationException(
+                    "El modelo de IA no devolvió un perfil estructurado válido.");
+        }
+        catch (ClientResultException ex)
+        {
+            var rawBody = ex.GetRawResponse()?.Content?.ToString();
+            logger.LogError(
+                ex,
+                "Error HTTP {Status} al llamar al LLM (Chat) para extraer perfil. Respuesta: {RawBody}",
+                ex.Status,
+                rawBody);
+
+            throw new InvalidOperationException(
+                $"Error en Chat LLM (HTTP {ex.Status}): {rawBody ?? ex.Message}",
+                ex);
+        }
     }
 
     private static async Task<string> BuildUserPromptAsync(

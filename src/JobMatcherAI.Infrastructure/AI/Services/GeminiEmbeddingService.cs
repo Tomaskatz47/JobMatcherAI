@@ -1,10 +1,13 @@
+using System.ClientModel;
 using JobMatcherAI.Application.Common.Interfaces;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
 
 namespace JobMatcherAI.Infrastructure.AI.Services;
 
 public sealed class GeminiEmbeddingService(
-    IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator) : IEmbeddingService
+    IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator,
+    ILogger<GeminiEmbeddingService> logger) : IEmbeddingService
 {
     public const int EmbeddingDimensions = 1536;
 
@@ -19,7 +22,24 @@ public sealed class GeminiEmbeddingService(
             Dimensions = EmbeddingDimensions
         };
 
-        var generated = await embeddingGenerator.GenerateAsync([text], options, ct);
+        GeneratedEmbeddings<Embedding<float>> generated;
+        try
+        {
+            generated = await embeddingGenerator.GenerateAsync([text], options, ct);
+        }
+        catch (ClientResultException ex)
+        {
+            var rawBody = ex.GetRawResponse()?.Content?.ToString();
+            logger.LogError(
+                ex,
+                "Error HTTP {Status} al generar embedding en Gemini. Respuesta: {RawBody}",
+                ex.Status,
+                rawBody);
+
+            throw new InvalidOperationException(
+                $"Error en Embeddings (HTTP {ex.Status}): {rawBody ?? ex.Message}",
+                ex);
+        }
         if (generated.Count == 0)
         {
             throw new InvalidOperationException(

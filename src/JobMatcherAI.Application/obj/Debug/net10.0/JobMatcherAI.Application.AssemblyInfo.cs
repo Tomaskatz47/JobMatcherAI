@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("JobMatcherAI.Application")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+060d4326cc2d0a99bf3131bc5be124fe421a6043")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0f21e2ed707585ea3379ac15ea0207e577025081")]
 [assembly: System.Reflection.AssemblyProductAttribute("JobMatcherAI.Application")]
 [assembly: System.Reflection.AssemblyTitleAttribute("JobMatcherAI.Application")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -17,7 +17,7 @@ namespace JobMatcherAI.Infrastructure;
 public static class DependencyInjection
 {
     private const string DefaultGeminiOpenAiEndpoint = "https://generativelanguage.googleapis.com/v1beta/openai/";
-    private const string DefaultChatModel = "gemini-2.5-flash";
+    private const string DefaultChatModel = "gemini-3.5-flash-lite";
     private const string DefaultEmbeddingModel = "gemini-embedding-001";
 
     public static IServiceCollection AddInfrastructure(
@@ -92,6 +92,8 @@ public static class DependencyInjection
         services.AddScoped<ICvParserService, CompositeCvParserService>();
         services.AddScoped<ICvProfileExtractor, LlmProfileExtractor>();
         services.AddScoped<IEmbeddingService, GeminiEmbeddingService>();
+        services.AddScoped<IJobEvaluatorAgent, LlmJobEvaluatorAgent>();
+        services.AddScoped<IJobMatchingService, JobMatchingService>();
 
         // Scraping Infrastructure & Portals
         services.AddSingleton<PlaywrightBrowserFactory>();

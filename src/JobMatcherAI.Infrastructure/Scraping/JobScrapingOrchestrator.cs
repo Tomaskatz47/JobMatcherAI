@@ -13,6 +13,7 @@ public sealed class JobScrapingOrchestrator(
     IEnumerable<IJobPortalScraper> scrapers,
     ScraperResiliencePolicies resiliencePolicies,
     IScrapingProgressNotifier progressNotifier,
+    IEmbeddingService embeddingService,
     ILogger<JobScrapingOrchestrator> logger) : IJobScrapingOrchestrator
 {
     public async Task RunScrapingPipelineAsync(
@@ -125,6 +126,8 @@ public sealed class JobScrapingOrchestrator(
             return;
         }
 
+        await GenerateJobEmbeddingsAsync(candidateProfileId, newPostings, ct);
+
         dbContext.JobPostings.AddRange(newPostings);
         await dbContext.SaveChangesAsync(ct);
 
@@ -139,6 +142,49 @@ public sealed class JobScrapingOrchestrator(
             "Pipeline de scraping completado: {NewCount} vacantes nuevas guardadas ({DuplicateCount} duplicadas omitidas).",
             newPostings.Count,
             candidatesByHash.Count - newPostings.Count);
+    }
+
+    private async Task GenerateJobEmbeddingsAsync(
+        Guid candidateProfileId,
+        List<JobPosting> postings,
+        CancellationToken ct)
+    {
+        await progressNotifier.NotifyProgressAsync(
+            candidateProfileId,
+            "Embeddings",
+            $"Generando embeddings vectoriales para {postings.Count} vacante(s) nueva(s)...",
+            0,
+            ct);
+
+        using var gate = new SemaphoreSlim(3, 3);
+        var tasks = postings.Select(async job =>
+        {
+            await gate.WaitAsync(ct);
+            try
+            {
+                var rawText = $"{job.Title} | {job.Company} | {job.Description}";
+                var embeddingInput = rawText.Length > 6000 ? rawText[..6000] : rawText;
+                job.Embedding = await embeddingService.GenerateEmbeddingAsync(embeddingInput, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(
+                    ex,
+                    "No se pudo generar el embedding para la vacante '{Title}' ({Company}). Se guardará sin embedding.",
+                    job.Title,
+                    job.Company);
+            }
+            finally
+            {
+                gate.Release();
+            }
+        });
+
+        await Task.WhenAll(tasks);
     }
 
     private async Task<IReadOnlyList<ScrapedJobDto>> ExecuteScraperSafelyAsync(
