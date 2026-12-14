@@ -6,6 +6,8 @@ public class CandidateProfile
 {
     public Guid Id { get; set; } = Guid.NewGuid();
 
+    public Guid SessionId { get; set; } = Guid.NewGuid();
+
     public string? FullName { get; set; }
 
     public List<string> PrimaryRoles { get; set; } = [];
@@ -44,6 +46,8 @@ public class CandidateProfile
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    public DateTime LastAccessedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<JobMatchEvaluation> MatchEvaluations { get; set; } = new List<JobMatchEvaluation>();
 }

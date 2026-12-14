@@ -1,6 +1,9 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 @inject ActiveProfileState ProfileState
+@inject IUserSessionService SessionService
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
 
 <div class="app-shell">
     <aside class="app-sidebar">
@@ -25,12 +28,25 @@
                 }
             </div>
 
-            <a class="header-new-jobs text-decoration-none" href="matches" title="Vacantes nuevas sin revisar">
-                <span class="header-label">Sin revisar</span>
-                <span class="badge rounded-pill @(ProfileState.NewJobsCount > 0 ? "text-bg-danger" : "text-bg-light border")">
-                    🔔 @ProfileState.NewJobsCount @(ProfileState.NewJobsCount == 1 ? "nueva" : "nuevas")
-                </span>
-            </a>
+            <div class="d-flex align-items-center gap-3">
+                <a class="header-new-jobs text-decoration-none" href="matches" title="Vacantes nuevas sin revisar">
+                    <span class="header-label">Sin revisar</span>
+                    <span class="badge rounded-pill @(ProfileState.NewJobsCount > 0 ? "text-bg-danger" : "text-bg-light border")">
+                        🔔 @ProfileState.NewJobsCount @(ProfileState.NewJobsCount == 1 ? "nueva" : "nuevas")
+                    </span>
+                </a>
+
+                <button type="button" class="btn btn-outline-danger btn-sm"
+                        disabled="@isResetting"
+                        title="Eliminar CV y reiniciar sesión"
+                        @onclick="ResetSessionAsync">
+                    @if (isResetting)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    }
+                    🗑️ Borrar datos / Nueva sesión
+                </button>
+            </div>
         </header>
 
         <main class="app-content">
@@ -46,10 +62,41 @@
 </div>
 
 @code {
-    protected override async Task OnInitializedAsync()
+    private bool isResetting;
+
+    protected override void OnInitialized() => ProfileState.Changed += OnProfileStateChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        ProfileState.Changed += OnProfileStateChanged;
-        await ProfileState.EnsureLoadedAsync();
+        if (firstRender)
+        {
+            var sessionId = await SessionService.GetOrCreateSessionIdAsync();
+            await ProfileState.EnsureLoadedForSessionAsync(sessionId);
+            StateHasChanged();
+        }
+    }
+
+    private async Task ResetSessionAsync()
+    {
+        var confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            "¿Seguro que deseas borrar tu CV, consultas y evaluaciones actuales e iniciar una nueva sesión?");
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        isResetting = true;
+        try
+        {
+            await SessionService.ResetSessionAsync();
+            Navigation.NavigateTo("/profile");
+        }
+        finally
+        {
+            isResetting = false;
+        }
     }
 
     private void OnProfileStateChanged() => _ = InvokeAsync(StateHasChanged);

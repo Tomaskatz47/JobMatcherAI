@@ -3,12 +3,14 @@ using JobMatcherAI.Application.Common.Interfaces;
 using JobMatcherAI.Application.DTOs;
 using JobMatcherAI.Domain.Entities;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace JobMatcherAI.Application.Features.CvIngestion;
 
 public sealed record UploadAndAnalyzeCvCommand(
     Stream FileStream,
-    string FileName) : IRequest<Guid>;
+    string FileName,
+    Guid SessionId) : IRequest<Guid>;
 
 public sealed class UploadAndAnalyzeCvCommandValidator
     : AbstractValidator<UploadAndAnalyzeCvCommand>
@@ -26,6 +28,10 @@ public sealed class UploadAndAnalyzeCvCommandValidator
             .WithMessage("El nombre del archivo es obligatorio.")
             .Must(HaveSupportedExtension)
             .WithMessage("Formato no soportado. Solo se admiten archivos .pdf y .docx.");
+
+        RuleFor(x => x.SessionId)
+            .NotEmpty()
+            .WithMessage("El identificador de sesión es obligatorio.");
     }
 
     private static bool HaveSupportedExtension(string? fileName)
@@ -71,9 +77,43 @@ public sealed class UploadAndAnalyzeCvCommandHandler(
             cancellationToken);
 
         var now = DateTime.UtcNow;
+        var existingProfile = await dbContext.CandidateProfiles
+            .FirstOrDefaultAsync(p => p.SessionId == request.SessionId, cancellationToken);
+
+        if (existingProfile is not null)
+        {
+            var previousEvaluations = await dbContext.JobMatchEvaluations
+                .Where(e => e.CandidateProfileId == existingProfile.Id)
+                .ToListAsync(cancellationToken);
+
+            if (previousEvaluations.Count > 0)
+            {
+                dbContext.JobMatchEvaluations.RemoveRange(previousEvaluations);
+            }
+
+            existingProfile.FullName = NormalizeOptional(extracted.FullName);
+            existingProfile.PrimaryRoles = CleanList(extracted.PrimaryRoles);
+            existingProfile.Seniority = NormalizeOptional(extracted.Seniority) ?? "Unspecified";
+            existingProfile.TotalYearsExperience = extracted.TotalYearsExperience;
+            existingProfile.HardSkills = CleanList(extracted.HardSkills);
+            existingProfile.DomainExperience = CleanList(extracted.DomainExperience);
+            existingProfile.Location = NormalizeOptional(extracted.Location);
+            existingProfile.Languages = CleanList(extracted.Languages);
+            existingProfile.SearchQueries = CleanList(extracted.SearchQueries);
+            existingProfile.SemanticSummary = extracted.SemanticSummary?.Trim() ?? string.Empty;
+            existingProfile.RawCvText = rawCvText;
+            existingProfile.Embedding = embedding;
+            existingProfile.UpdatedAt = now;
+            existingProfile.LastAccessedAt = now;
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return existingProfile.Id;
+        }
+
         var candidateProfile = new CandidateProfile
         {
             Id = Guid.NewGuid(),
+            SessionId = request.SessionId,
             FullName = NormalizeOptional(extracted.FullName),
             PrimaryRoles = CleanList(extracted.PrimaryRoles),
             Seniority = NormalizeOptional(extracted.Seniority) ?? "Unspecified",
@@ -87,7 +127,8 @@ public sealed class UploadAndAnalyzeCvCommandHandler(
             RawCvText = rawCvText,
             Embedding = embedding,
             CreatedAt = now,
-            UpdatedAt = now
+            UpdatedAt = now,
+            LastAccessedAt = now
         };
 
         dbContext.CandidateProfiles.Add(candidateProfile);

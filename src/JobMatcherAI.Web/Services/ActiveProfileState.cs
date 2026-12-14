@@ -5,12 +5,11 @@ using Microsoft.EntityFrameworkCore;
 namespace JobMatcherAI.Web.Services;
 
 /// <summary>
-/// Estado por circuito (scoped) del perfil activo y de las vacantes nuevas sin revisar.
-/// Lo consumen el header del layout y las páginas.
+/// Estado por circuito (scoped) del perfil activo de la sesión actual y de las vacantes nuevas sin revisar.
 /// </summary>
 public sealed class ActiveProfileState(IServiceScopeFactory scopeFactory)
 {
-    private bool _loaded;
+    public Guid? SessionId { get; private set; }
 
     public Guid? ProfileId { get; private set; }
 
@@ -22,36 +21,58 @@ public sealed class ActiveProfileState(IServiceScopeFactory scopeFactory)
 
     public event Action? Changed;
 
-    public async Task EnsureLoadedAsync(CancellationToken ct = default)
+    public Task EnsureLoadedForSessionAsync(Guid sessionId, CancellationToken ct = default)
     {
-        if (!_loaded)
+        if (SessionId == sessionId)
         {
-            await RefreshAsync(ct);
+            return Task.CompletedTask;
         }
+
+        return RefreshAsync(sessionId, ct);
     }
 
-    public async Task RefreshAsync(CancellationToken ct = default)
+    public async Task RefreshAsync(Guid? sessionId = null, CancellationToken ct = default)
     {
+        var targetSessionId = sessionId ?? SessionId;
+        SessionId = targetSessionId;
+
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
-        var latest = await db.CandidateProfiles
-            .AsNoTracking()
-            .OrderByDescending(p => p.UpdatedAt)
-            .Select(p => new { p.Id, p.FullName, p.Seniority })
-            .FirstOrDefaultAsync(ct);
+        if (targetSessionId is { } sid)
+        {
+            var profile = await db.CandidateProfiles
+                .FirstOrDefaultAsync(p => p.SessionId == sid, ct);
 
-        ProfileId = latest?.Id;
-        ProfileName = latest is null
-            ? null
-            : string.IsNullOrWhiteSpace(latest.FullName) ? "Perfil sin nombre" : latest.FullName;
-        Seniority = latest?.Seniority;
+            if (profile is not null)
+            {
+                profile.LastAccessedAt = DateTime.UtcNow;
+                await db.SaveChangesAsync(ct);
+
+                ProfileId = profile.Id;
+                ProfileName = string.IsNullOrWhiteSpace(profile.FullName)
+                    ? "Perfil sin nombre"
+                    : profile.FullName;
+                Seniority = profile.Seniority;
+            }
+            else
+            {
+                ProfileId = null;
+                ProfileName = null;
+                Seniority = null;
+            }
+        }
+        else
+        {
+            ProfileId = null;
+            ProfileName = null;
+            Seniority = null;
+        }
 
         NewJobsCount = await db.JobPostings
             .AsNoTracking()
             .CountAsync(j => j.Status == ApplicationStatus.New, ct);
 
-        _loaded = true;
         Changed?.Invoke();
     }
 }

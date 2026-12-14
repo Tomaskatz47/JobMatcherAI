@@ -63,6 +63,9 @@ namespace JobMatcherAI.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text[]");
 
+                    b.Property<DateTime>("LastAccessedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("LastAutoSearchAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -95,6 +98,9 @@ namespace JobMatcherAI.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
                     b.Property<double?>("TotalYearsExperience")
                         .HasColumnType("double precision");
 
@@ -102,6 +108,9 @@ namespace JobMatcherAI.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SessionId")
+                        .IsUnique();
 
                     b.ToTable("CandidateProfiles");
                 });

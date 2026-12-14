@@ -1,7 +1,9 @@
 @page "/matches"
 @rendermode InteractiveServer
+@implements IDisposable
 @inject IServiceScopeFactory ScopeFactory
 @inject ActiveProfileState ActiveProfile
+@inject IUserSessionService SessionService
 
 <PageTitle>Matches y Postulaciones · JobMatcherAI</PageTitle>
 
@@ -176,11 +178,29 @@ else
     private string? errorMessage;
     private string? infoMessage;
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized() => ActiveProfile.Changed += OnActiveProfileChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        await ActiveProfile.EnsureLoadedAsync();
-        await LoadAsync();
+        if (firstRender)
+        {
+            var sid = await SessionService.GetOrCreateSessionIdAsync();
+            await ActiveProfile.EnsureLoadedForSessionAsync(sid);
+            await LoadAsync();
+            StateHasChanged();
+        }
     }
+
+    private void OnActiveProfileChanged()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await LoadAsync();
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose() => ActiveProfile.Changed -= OnActiveProfileChanged;
 
     private async Task ReloadAsync()
     {

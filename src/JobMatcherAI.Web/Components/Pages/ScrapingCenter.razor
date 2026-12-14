@@ -5,6 +5,7 @@
 @inject IServiceScopeFactory ScopeFactory
 @inject IScrapingTaskQueue TaskQueue
 @inject ActiveProfileState ActiveProfile
+@inject IUserSessionService SessionService
 @inject NavigationManager Navigation
 
 <PageTitle>Búsqueda y Scraping · JobMatcherAI</PageTitle>
@@ -166,39 +167,65 @@ else
 
     private bool CanStart => !isRunning && selected.Count > 0 && queries.Count > 0 && profileId is not null;
 
-    protected override async Task OnInitializedAsync()
-    {
-        await ActiveProfile.EnsureLoadedAsync();
-        profileId = ActiveProfile.ProfileId;
-
-        if (profileId is { } id)
-        {
-            await using var scope = ScopeFactory.CreateAsyncScope();
-            var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
-            var saved = await db.CandidateProfiles
-                .AsNoTracking()
-                .Where(p => p.Id == id)
-                .Select(p => p.SearchQueries)
-                .FirstOrDefaultAsync();
-
-            queries.AddRange(saved ?? []);
-        }
-    }
+    protected override void OnInitialized() => ActiveProfile.Changed += OnActiveProfileChanged;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && profileId is not null)
+        if (firstRender)
         {
-            try
+            var sid = await SessionService.GetOrCreateSessionIdAsync();
+            await ActiveProfile.EnsureLoadedForSessionAsync(sid);
+            await LoadSessionProfileAsync(sid);
+
+            if (profileId is not null)
             {
-                await EnsureConnectionAsync();
-                StateHasChanged();
+                try
+                {
+                    await EnsureConnectionAsync();
+                }
+                catch (Exception ex)
+                {
+                    errorMessage = $"No se pudo conectar con el canal en vivo: {ex.Message}";
+                }
             }
-            catch (Exception ex)
+
+            StateHasChanged();
+        }
+    }
+
+    private void OnActiveProfileChanged()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            if (disposed)
             {
-                errorMessage = $"No se pudo conectar con el canal en vivo: {ex.Message}";
-                StateHasChanged();
+                return;
             }
+
+            if (ActiveProfile.SessionId is { } sid && ActiveProfile.ProfileId != profileId)
+            {
+                await LoadSessionProfileAsync(sid);
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    private async Task LoadSessionProfileAsync(Guid sid)
+    {
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var sessionProfile = await db.CandidateProfiles
+            .AsNoTracking()
+            .Where(p => p.SessionId == sid)
+            .Select(p => new { p.Id, p.SearchQueries })
+            .FirstOrDefaultAsync();
+
+        profileId = sessionProfile?.Id;
+        queries.Clear();
+        if (sessionProfile is not null)
+        {
+            queries.AddRange(sessionProfile.SearchQueries);
         }
     }
 
@@ -345,6 +372,7 @@ else
     public async ValueTask DisposeAsync()
     {
         disposed = true;
+        ActiveProfile.Changed -= OnActiveProfileChanged;
 
         if (hub is not null)
         {

@@ -1,14 +1,32 @@
 @page "/"
 @page "/profile"
 @rendermode InteractiveServer
+@implements IDisposable
 @inject IServiceScopeFactory ScopeFactory
 @inject ActiveProfileState ActiveProfile
+@inject IUserSessionService SessionService
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
 
 <PageTitle>Mi Perfil &amp; CV · JobMatcherAI</PageTitle>
 
-<div class="page-header">
-    <h1>Mi Perfil &amp; CV</h1>
-    <p>Sube tu CV, revisa lo que extrajo la IA y ajusta las consultas de búsqueda antes de buscar.</p>
+<div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <h1>Mi Perfil &amp; CV</h1>
+        <p>Sube tu CV, revisa lo que extrajo la IA y ajusta las consultas de búsqueda antes de buscar.</p>
+    </div>
+    @if (profile is not null)
+    {
+        <button type="button" class="btn btn-outline-danger btn-sm"
+                disabled="@(isAnalyzing || isSaving || isResetting)"
+                @onclick="ResetSessionAsync">
+            @if (isResetting)
+            {
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            }
+            🗑️ Borrar datos / Nueva sesión
+        </button>
+    }
 </div>
 
 @if (errorMessage is not null)
@@ -203,6 +221,7 @@ else
     ];
 
     private CandidateProfile? profile;
+    private Guid? sessionId;
     private readonly List<string> skills = [];
     private readonly List<string> queries = [];
     private readonly HashSet<PortalSource> preferredPortals = [PortalSource.GetOnBoard, PortalSource.Bumeran];
@@ -212,6 +231,7 @@ else
     private string newQuery = string.Empty;
     private bool isAnalyzing;
     private bool isSaving;
+    private bool isResetting;
     private string? errorMessage;
     private string? savedMessage;
 
@@ -223,21 +243,47 @@ else
             ? dt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
             : "Nunca ejecutada aún";
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized() => ActiveProfile.Changed += OnActiveProfileChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        await ActiveProfile.EnsureLoadedAsync();
-        if (ActiveProfile.ProfileId is { } id)
+        if (firstRender)
         {
-            await LoadProfileAsync(id);
+            var sid = await SessionService.GetOrCreateSessionIdAsync();
+            sessionId = sid;
+            await ActiveProfile.EnsureLoadedForSessionAsync(sid);
+            await LoadProfileBySessionAsync(sid);
+            StateHasChanged();
         }
     }
 
-    private async Task LoadProfileAsync(Guid id)
+    private void OnActiveProfileChanged()
+    {
+        _ = InvokeAsync(async () =>
+        {
+            if (ActiveProfile.ProfileId is null)
+            {
+                ClearLocalProfileState();
+                sessionId = ActiveProfile.SessionId;
+            }
+            else if (ActiveProfile.SessionId is { } sid && profile?.Id != ActiveProfile.ProfileId)
+            {
+                sessionId = sid;
+                await LoadProfileBySessionAsync(sid);
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    private async Task LoadProfileBySessionAsync(Guid sid)
     {
         await using var scope = ScopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
-        profile = await db.CandidateProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
+        profile = await db.CandidateProfiles
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.SessionId == sid);
 
         skills.Clear();
         queries.Clear();
@@ -263,6 +309,51 @@ else
                 preferredPortals.Add(PortalSource.GetOnBoard);
                 preferredPortals.Add(PortalSource.Bumeran);
             }
+        }
+    }
+
+    private void ClearLocalProfileState()
+    {
+        profile = null;
+        skills.Clear();
+        queries.Clear();
+        preferredPortals.Clear();
+        preferredPortals.Add(PortalSource.GetOnBoard);
+        preferredPortals.Add(PortalSource.Bumeran);
+        autoSearchEnabled = false;
+        autoSearchIntervalHours = 24;
+    }
+
+    private async Task ResetSessionAsync()
+    {
+        var confirmed = await JS.InvokeAsync<bool>(
+            "confirm",
+            "¿Seguro que deseas borrar tu CV, consultas y evaluaciones actuales e iniciar una nueva sesión?");
+
+        if (!confirmed)
+        {
+            return;
+        }
+
+        isResetting = true;
+        errorMessage = null;
+        savedMessage = null;
+
+        try
+        {
+            await SessionService.ResetSessionAsync();
+            ClearLocalProfileState();
+            sessionId = SessionService.CurrentSessionId;
+            savedMessage = "Datos eliminados. Se inició una nueva sesión.";
+            Navigation.NavigateTo("/profile");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"No se pudo reiniciar la sesión: {ex.Message}";
+        }
+        finally
+        {
+            isResetting = false;
         }
     }
 
@@ -299,12 +390,15 @@ else
 
             buffer.Position = 0;
 
+            var sid = sessionId ?? await SessionService.GetOrCreateSessionIdAsync();
+            sessionId = sid;
+
             await using var scope = ScopeFactory.CreateAsyncScope();
             var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-            var profileId = await mediator.Send(new UploadAndAnalyzeCvCommand(buffer, file.Name));
+            await mediator.Send(new UploadAndAnalyzeCvCommand(buffer, file.Name, sid));
 
-            await LoadProfileAsync(profileId);
-            await ActiveProfile.RefreshAsync();
+            await LoadProfileBySessionAsync(sid);
+            await ActiveProfile.RefreshAsync(sid);
             savedMessage = "CV analizado correctamente. Revisa y ajusta el perfil antes de buscar.";
         }
         catch (Exception ex)
@@ -333,16 +427,21 @@ else
             var cleanSkills = Clean(skills);
             var cleanQueries = Clean(queries);
 
+            var sid = sessionId ?? await SessionService.GetOrCreateSessionIdAsync();
+            sessionId = sid;
+
             await using var scope = ScopeFactory.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
-            var entity = await db.CandidateProfiles.FirstAsync(p => p.Id == profile.Id);
+            var entity = await db.CandidateProfiles
+                .FirstAsync(p => p.Id == profile.Id && p.SessionId == sid);
             entity.HardSkills = cleanSkills;
             entity.SearchQueries = cleanQueries;
             entity.AutoSearchEnabled = autoSearchEnabled;
             entity.AutoSearchIntervalHours = autoSearchIntervalHours;
             entity.PreferredPortals = preferredPortals.ToList();
             entity.UpdatedAt = DateTime.UtcNow;
+            entity.LastAccessedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
 
             profile = entity;
@@ -352,7 +451,7 @@ else
             queries.Clear();
             queries.AddRange(cleanQueries);
 
-            await ActiveProfile.RefreshAsync();
+            await ActiveProfile.RefreshAsync(sid);
             savedMessage = "Perfil guardado correctamente.";
         }
         catch (Exception ex)
@@ -420,4 +519,6 @@ else
             .Where(i => i.Length > 0)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+    public void Dispose() => ActiveProfile.Changed -= OnActiveProfileChanged;
 }

@@ -13,6 +13,12 @@ public class CandidateProfileConfiguration : IEntityTypeConfiguration<CandidateP
     {
         builder.HasKey(x => x.Id);
 
+        builder.Property(x => x.SessionId)
+            .IsRequired();
+
+        builder.HasIndex(x => x.SessionId)
+            .IsUnique();
+
         builder.Property(x => x.FullName)
             .HasMaxLength(200);
 
@@ -83,6 +89,9 @@ public class CandidateProfileConfiguration : IEntityTypeConfiguration<CandidateP
             .IsRequired();
 
         builder.Property(x => x.UpdatedAt)
+            .IsRequired();
+
+        builder.Property(x => x.LastAccessedAt)
             .IsRequired();
     }
 }
