@@ -23,8 +23,9 @@ ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 ENV ASPNETCORE_ENVIRONMENT=Production
 ENV ASPNETCORE_URLS=http://+:8080
 
-# Instala únicamente Chromium y sus dependencias del sistema usando el runtime Node incluido en Microsoft.Playwright
-RUN /app/.playwright/node/linux-x64/node /app/.playwright/package/cli.js install --with-deps chromium \
+# Instala libatomic1 (requerida por el binario Node de Playwright) y luego Chromium + sus dependencias del sistema
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 ca-certificates \
+    && /app/.playwright/node/linux-x64/node /app/.playwright/package/cli.js install --with-deps chromium \
     && rm -rf /var/lib/apt/lists/*
 
 EXPOSE 8080
