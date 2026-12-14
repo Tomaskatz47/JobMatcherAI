@@ -1,30 +1,45 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">JobMatcherAI.Web</a>
-    </div>
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<div class="brand">
+    <span class="brand-mark">JM</span>
+    <span class="brand-text">JobMatcher<span class="brand-accent">AI</span></span>
 </div>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+<nav class="side-nav" aria-label="Navegación principal">
+    @foreach (var item in Items)
+    {
+        <a class="side-link @(IsActive(item.Href) ? "active" : null)" href="@item.Href">
+            <span class="side-icon" aria-hidden="true">@item.Icon</span>
+            <span class="side-label">@item.Label</span>
+        </a>
+    }
+</nav>
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-        </div>
+<div class="side-footer">Clean Architecture · .NET 10</div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="counter">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Counter
-            </NavLink>
-        </div>
+@code {
+    private sealed record NavItem(string Href, string Icon, string Label);
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="weather">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
-            </NavLink>
-        </div>
-    </nav>
-</div>
+    private static readonly NavItem[] Items =
+    [
+        new("profile", "📄", "Mi Perfil & CV"),
+        new("scraping", "🛰️", "Búsqueda y Scraping"),
+        new("matches", "🎯", "Matches y Postulaciones")
+    ];
 
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    private bool IsActive(string href)
+    {
+        var path = new Uri(Navigation.Uri).AbsolutePath.TrimEnd('/');
+        return href == "profile"
+            ? path is "" or "/profile"
+            : path.Equals("/" + href, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e) =>
+        _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+}

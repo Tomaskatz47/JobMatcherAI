@@ -3,7 +3,7 @@ using Microsoft.Extensions.AI;
 
 namespace JobMatcherAI.Infrastructure.AI.Services;
 
-public sealed class OpenAiEmbeddingService(
+public sealed class GeminiEmbeddingService(
     IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator) : IEmbeddingService
 {
     public const int EmbeddingDimensions = 1536;

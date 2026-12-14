@@ -1,0 +1,217 @@
+@page "/matches"
+@rendermode InteractiveServer
+@inject IServiceScopeFactory ScopeFactory
+@inject ActiveProfileState ActiveProfile
+
+<PageTitle>Matches y Postulaciones · JobMatcherAI</PageTitle>
+
+<div class="page-header">
+    <h1>Matches y Postulaciones</h1>
+    <p>Vacantes rankeadas por compatibilidad con tu perfil. Revisa, postula o descarta.</p>
+</div>
+
+<div class="card section-card mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-6 col-lg-2">
+                <label class="form-label small text-muted mb-1">Portal</label>
+                <select class="form-select form-select-sm" @bind="portalFilter">
+                    <option value="">Todos</option>
+                    @foreach (var source in Enum.GetValues<PortalSource>())
+                    {
+                        <option value="@source">@source</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-lg-2">
+                <label class="form-label small text-muted mb-1">Estado</label>
+                <select class="form-select form-select-sm" @bind="statusFilter">
+                    <option value="">Todos</option>
+                    @foreach (var status in Enum.GetValues<ApplicationStatus>())
+                    {
+                        <option value="@status">@UiLabels.Status(status)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-lg-4">
+                <label class="form-label small text-muted mb-1">Score mínimo: <strong>@(minScore)%</strong></label>
+                <input type="range" class="form-range" min="0" max="100" step="5" @bind="minScore" @bind:event="oninput" />
+            </div>
+            <div class="col-6 col-lg-2">
+                <label class="form-label small text-muted mb-1">Ordenar por</label>
+                <select class="form-select form-select-sm" @bind="sortBy">
+                    <option value="score">Score IA</option>
+                    <option value="date">Fecha de publicación</option>
+                </select>
+            </div>
+            <div class="col-6 col-lg-2 text-lg-end">
+                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="ReloadAsync">↻ Actualizar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (isLoading)
+{
+    <div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></div>
+}
+else if (items.Count == 0)
+{
+    <div class="text-center text-muted py-5">
+        Todavía no hay vacantes. <a href="scraping">Inicia una búsqueda</a> para traer ofertas.
+    </div>
+}
+else
+{
+    var visible = FilteredItems().ToList();
+    <div class="text-muted small mb-2">Mostrando @visible.Count de @items.Count vacantes</div>
+
+    @if (visible.Count == 0)
+    {
+        <div class="text-center text-muted py-4">Ninguna vacante cumple los filtros actuales.</div>
+    }
+
+    @foreach (var item in visible)
+    {
+        <JobMatchCard @key="item.JobId" Item="item" OnStatusChange="OnStatusChangedAsync" />
+    }
+}
+
+@if (errorMessage is not null)
+{
+    <div class="alert alert-danger mt-3">@errorMessage</div>
+}
+
+@code {
+    private readonly List<JobMatchViewModel> items = [];
+    private string portalFilter = string.Empty;
+    private string statusFilter = string.Empty;
+    private string sortBy = "score";
+    private int minScore;
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ActiveProfile.EnsureLoadedAsync();
+        await LoadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        await ActiveProfile.RefreshAsync();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+
+            var postings = await db.JobPostings
+                .AsNoTracking()
+                .OrderByDescending(j => j.ScrapedAt)
+                .Take(1000)
+                .Select(j => new
+                {
+                    j.Id, j.Title, j.Company, j.Location, j.Modality, j.Source,
+                    j.Url, j.PublishedAt, j.ScrapedAt, j.Status
+                })
+                .ToListAsync();
+
+            var evaluations = new Dictionary<Guid, JobMatchEvaluation>();
+            if (ActiveProfile.ProfileId is { } profileId)
+            {
+                evaluations = await db.JobMatchEvaluations
+                    .AsNoTracking()
+                    .Where(e => e.CandidateProfileId == profileId)
+                    .ToDictionaryAsync(e => e.JobPostingId);
+            }
+
+            items.Clear();
+            foreach (var p in postings)
+            {
+                evaluations.TryGetValue(p.Id, out var eval);
+                items.Add(new JobMatchViewModel
+                {
+                    JobId = p.Id,
+                    Title = p.Title,
+                    Company = p.Company,
+                    Location = p.Location,
+                    Modality = p.Modality,
+                    Source = p.Source,
+                    Url = p.Url,
+                    PublishedAt = p.PublishedAt,
+                    ScrapedAt = p.ScrapedAt,
+                    Status = p.Status,
+                    FitScore = eval?.AiFitScore,
+                    CosineSimilarity = eval?.CosineSimilarity,
+                    MatchedSkills = eval?.MatchedSkills ?? [],
+                    MissingGaps = eval?.MissingGaps ?? [],
+                    FitRationale = eval?.FitRationale,
+                    CvTailoringTip = eval?.CvTailoringTip
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"No se pudieron cargar las vacantes: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private IEnumerable<JobMatchViewModel> FilteredItems()
+    {
+        IEnumerable<JobMatchViewModel> query = items;
+
+        if (Enum.TryParse<PortalSource>(portalFilter, out var portal))
+        {
+            query = query.Where(i => i.Source == portal);
+        }
+
+        if (Enum.TryParse<ApplicationStatus>(statusFilter, out var status))
+        {
+            query = query.Where(i => i.Status == status);
+        }
+
+        if (minScore > 0)
+        {
+            query = query.Where(i => i.FitScore >= minScore);
+        }
+
+        return sortBy == "date"
+            ? query.OrderByDescending(i => i.PublishedAt ?? i.ScrapedAt)
+            : query.OrderByDescending(i => i.FitScore ?? -1).ThenByDescending(i => i.PublishedAt ?? i.ScrapedAt);
+    }
+
+    private async Task OnStatusChangedAsync(StatusChange change)
+    {
+        errorMessage = null;
+
+        try
+        {
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+
+            await db.JobPostings
+                .Where(j => j.Id == change.JobId)
+                .ExecuteUpdateAsync(s => s.SetProperty(j => j.Status, change.Status));
+
+            items.FirstOrDefault(i => i.JobId == change.JobId)?.Status = change.Status;
+
+            await ActiveProfile.RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"No se pudo actualizar el estado: {ex.Message}";
+        }
+    }
+}

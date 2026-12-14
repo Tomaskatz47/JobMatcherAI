@@ -288,11 +288,9 @@ D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\rjimswa.dswa.cache.j
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\scopedcss\Components\Layout\MainLayout.razor.rz.scp.css
-D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\scopedcss\Components\Layout\NavMenu.razor.rz.scp.css
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\scopedcss\Components\Layout\ReconnectModal.razor.rz.scp.css
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\scopedcss\bundle\JobMatcherAI.Web.styles.css
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\scopedcss\projectbundle\JobMatcherAI.Web.bundle.scp.css
-D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\0wl7au5oip-{0}-khy4lop6wu-khy4lop6wu.gz
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\jxg9rxip3z-{0}-bqjiyaj88i-bqjiyaj88i.gz
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\cktrabmj9j-{0}-c2jlpeoesf-c2jlpeoesf.gz
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\eoogrf2op7-{0}-erw9l3u2r3-erw9l3u2r3.gz
@@ -340,8 +338,6 @@ D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\2d45x1pzf
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\hefm0xunv0-{0}-abdmv1u4y3-abdmv1u4y3.gz
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\mar9m7mv6e-{0}-9hsif5t8mt-9hsif5t8mt.gz
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\mxdj45tpxb-{0}-dwu72t6gfx-dwu72t6gfx.gz
-D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\9sujkgwaiy-{0}-c0uqgy6g3i-c0uqgy6g3i.gz
-D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\gqst8y0rtc-{0}-c0uqgy6g3i-c0uqgy6g3i.gz
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\staticwebassets.build.json
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\staticwebassets.build.json.cache
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\staticwebassets.development.json
@@ -356,3 +352,9 @@ D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\ref\JobMatcherAI.Web
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\AI\Prompts\extract_cv_profile_v1.txt
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\AI\Prompts\extract_cv_user_v1.txt
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\JobMatcherAI.Web.sourcelink.json
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\Microsoft.AspNetCore.Http.Connections.Client.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\Microsoft.AspNetCore.SignalR.Client.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\Microsoft.AspNetCore.SignalR.Client.Core.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\0wl7au5oip-{0}-sjdnwu7srn-sjdnwu7srn.gz
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\9sujkgwaiy-{0}-9sw0s0t52s-9sw0s0t52s.gz
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\obj\Debug\net10.0\compressed\gqst8y0rtc-{0}-9sw0s0t52s-9sw0s0t52s.gz

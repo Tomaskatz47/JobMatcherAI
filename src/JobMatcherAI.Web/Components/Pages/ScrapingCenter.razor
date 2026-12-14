@@ -1,0 +1,358 @@
+@page "/scraping"
+@rendermode InteractiveServer
+@implements IAsyncDisposable
+@using Microsoft.AspNetCore.SignalR.Client
+@inject IServiceScopeFactory ScopeFactory
+@inject IScrapingTaskQueue TaskQueue
+@inject ActiveProfileState ActiveProfile
+@inject NavigationManager Navigation
+
+<PageTitle>Búsqueda y Scraping · JobMatcherAI</PageTitle>
+
+<div class="page-header">
+    <h1>Búsqueda y Scraping</h1>
+    <p>Elige los portales y lanza la búsqueda. Verás el progreso en tiempo real.</p>
+</div>
+
+@if (profileId is null)
+{
+    <div class="alert alert-warning">
+        Primero necesitas un perfil. <a href="profile" class="alert-link">Sube tu CV</a> para generar las consultas de búsqueda.
+    </div>
+}
+else
+{
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="card section-card h-100">
+                <div class="card-header">Portales</div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        @foreach (var portal in Portals)
+                        {
+                            var isSelected = selected.Contains(portal.Source);
+                            <div class="col-sm-6">
+                                <label class="portal-option d-flex align-items-center gap-2 @(isSelected ? "selected" : null) @(portal.Supported ? null : "disabled")">
+                                    <input class="form-check-input mt-0" type="checkbox" checked="@isSelected"
+                                           disabled="@(!portal.Supported || isRunning)"
+                                           @onchange="e => TogglePortal(portal.Source, (bool)(e.Value ?? false))" />
+                                    <span class="fs-5">@portal.Icon</span>
+                                    <span class="fw-medium">@portal.Label</span>
+                                    @if (!portal.Supported)
+                                    {
+                                        <span class="badge text-bg-light border ms-auto">Próximamente</span>
+                                    }
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card section-card h-100">
+                <div class="card-header">Consultas activas <span class="text-muted fw-normal small">(@queries.Count)</span></div>
+                <div class="card-body">
+                    @if (queries.Count == 0)
+                    {
+                        <span class="text-muted small">Tu perfil no tiene consultas. <a href="profile">Agrégalas aquí</a>.</span>
+                    }
+                    @foreach (var query in queries)
+                    {
+                        <span class="chip me-1 mb-1" style="padding-right: .7rem;">@query</span>
+                    }
+                    <div class="text-muted small mt-3">Perfil: <strong>@ActiveProfile.ProfileName</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+        <button type="button" class="btn btn-primary btn-lg" disabled="@(!CanStart)" @onclick="StartAsync">
+            @if (isRunning)
+            {
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                <span>Buscando...</span>
+            }
+            else
+            {
+                <span>🚀 Iniciar Búsqueda</span>
+            }
+        </button>
+        <span class="small text-muted">
+            Conexión en vivo:
+            <span class="badge @(IsConnected ? "text-bg-success" : "text-bg-secondary")">@(IsConnected ? "conectada" : "desconectada")</span>
+        </span>
+    </div>
+
+    @if (errorMessage is not null)
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+
+    @if (completed)
+    {
+        <div class="alert alert-success d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <strong>¡Búsqueda finalizada!</strong>
+                Se guardaron <strong>@totalNewJobs</strong> vacantes nuevas.
+            </div>
+            <a class="btn btn-success" href="matches">Ver Matches Rankeados →</a>
+        </div>
+    }
+
+    @if (isRunning || log.Count > 0)
+    {
+        <div class="card section-card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Progreso</span>
+                <span class="small text-muted">@progressPercent%</span>
+            </div>
+            <div class="card-body">
+                <div class="progress mb-3" role="progressbar" aria-valuenow="@progressPercent" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar @(isRunning ? "progress-bar-striped progress-bar-animated" : "bg-success")"
+                         style="width: @(progressPercent)%"></div>
+                </div>
+                <div class="progress-console">
+                    @foreach (var entry in log.AsEnumerable().Reverse())
+                    {
+                        <div class="log-line @(entry.IsError ? "log-error" : null)">
+                            <span class="log-time">@entry.Time.ToString("HH:mm:ss")</span>
+                            <span class="log-portal">[@entry.Portal]</span>
+                            <span class="log-msg">@entry.Message</span>
+                            @if (entry.JobsFound > 0)
+                            {
+                                <span class="log-count">(+@entry.JobsFound)</span>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    private sealed record PortalOption(PortalSource Source, string Icon, string Label, bool Supported);
+
+    private sealed record LogEntry(DateTime Time, string Portal, string Message, int JobsFound, bool IsError);
+
+    private static readonly PortalOption[] Portals =
+    [
+        new(PortalSource.GetOnBoard, "🚀", "GetOnBoard", true),
+        new(PortalSource.Bumeran, "🏢", "Bumeran", true),
+        new(PortalSource.LinkedIn, "💼", "LinkedIn", false),
+        new(PortalSource.Indeed, "🔎", "Indeed", false),
+        new(PortalSource.ZonaJobs, "📋", "ZonaJobs", false)
+    ];
+
+    private readonly HashSet<PortalSource> selected = [PortalSource.GetOnBoard, PortalSource.Bumeran];
+    private readonly List<string> queries = [];
+    private readonly List<LogEntry> log = [];
+    private readonly HashSet<string> finishedPortals = new(StringComparer.OrdinalIgnoreCase);
+
+    private HubConnection? hub;
+    private Guid? profileId;
+    private bool isRunning;
+    private bool completed;
+    private bool disposed;
+    private int totalNewJobs;
+    private int progressPercent;
+    private string? errorMessage;
+
+    private bool IsConnected => hub?.State == HubConnectionState.Connected;
+
+    private bool CanStart => !isRunning && selected.Count > 0 && queries.Count > 0 && profileId is not null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ActiveProfile.EnsureLoadedAsync();
+        profileId = ActiveProfile.ProfileId;
+
+        if (profileId is { } id)
+        {
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+            var saved = await db.CandidateProfiles
+                .AsNoTracking()
+                .Where(p => p.Id == id)
+                .Select(p => p.SearchQueries)
+                .FirstOrDefaultAsync();
+
+            queries.AddRange(saved ?? []);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && profileId is not null)
+        {
+            try
+            {
+                await EnsureConnectionAsync();
+                StateHasChanged();
+            }
+            catch (Exception ex)
+            {
+                errorMessage = $"No se pudo conectar con el canal en vivo: {ex.Message}";
+                StateHasChanged();
+            }
+        }
+    }
+
+    private void TogglePortal(PortalSource source, bool isChecked)
+    {
+        if (isChecked)
+        {
+            selected.Add(source);
+        }
+        else
+        {
+            selected.Remove(source);
+        }
+    }
+
+    private async Task EnsureConnectionAsync()
+    {
+        if (profileId is null)
+        {
+            return;
+        }
+
+        if (hub is null)
+        {
+            hub = new HubConnectionBuilder()
+                .WithUrl(Navigation.ToAbsoluteUri("/hubs/scraping"))
+                .WithAutomaticReconnect()
+                .Build();
+
+            hub.On<Guid, string, string, int>("ScrapingProgress", (pid, portal, message, count) =>
+                InvokeAsync(() => HandleProgress(pid, portal, message, count)));
+
+            hub.On<Guid, int>("ScrapingCompleted", (pid, total) =>
+                InvokeAsync(() => HandleCompletedAsync(pid, total)));
+
+            hub.On<Guid, string>("ScrapingError", (pid, message) =>
+                InvokeAsync(() => HandleError(pid, message)));
+
+            hub.Reconnected += async _ => await JoinGroupAsync();
+            hub.Closed += _ => InvokeAsync(StateHasChanged);
+        }
+
+        if (hub.State == HubConnectionState.Disconnected)
+        {
+            await hub.StartAsync();
+            await JoinGroupAsync();
+        }
+    }
+
+    private async Task JoinGroupAsync()
+    {
+        if (hub is not null && profileId is { } id && hub.State == HubConnectionState.Connected)
+        {
+            await hub.InvokeAsync("JoinProfileGroup", id.ToString());
+        }
+    }
+
+    private async Task StartAsync()
+    {
+        if (profileId is not { } id)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        completed = false;
+        totalNewJobs = 0;
+        progressPercent = 0;
+        log.Clear();
+        finishedPortals.Clear();
+        isRunning = true;
+
+        try
+        {
+            await EnsureConnectionAsync();
+
+            var request = new ScrapingJobRequest(id, selected.ToList(), hub?.ConnectionId);
+            await TaskQueue.QueueScrapingJobAsync(request);
+            AddLog("Pipeline", $"Búsqueda encolada para {selected.Count} portal(es) y {queries.Count} consulta(s).", 0, false);
+        }
+        catch (Exception ex)
+        {
+            isRunning = false;
+            errorMessage = $"No se pudo iniciar la búsqueda: {ex.Message}";
+        }
+    }
+
+    private void HandleProgress(Guid pid, string portal, string message, int count)
+    {
+        if (disposed || pid != profileId)
+        {
+            return;
+        }
+
+        var isPortalDone = message.StartsWith("Finalizó", StringComparison.OrdinalIgnoreCase)
+                           || message.StartsWith("Error en", StringComparison.OrdinalIgnoreCase);
+
+        if (isPortalDone && selected.Any(s => s.ToString().Equals(portal, StringComparison.OrdinalIgnoreCase)))
+        {
+            finishedPortals.Add(portal);
+            progressPercent = Math.Min(95, finishedPortals.Count * 100 / Math.Max(1, selected.Count));
+        }
+
+        AddLog(portal, message, count, message.StartsWith("Error", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private async Task HandleCompletedAsync(Guid pid, int total)
+    {
+        if (disposed || pid != profileId)
+        {
+            return;
+        }
+
+        isRunning = false;
+        completed = true;
+        totalNewJobs = total;
+        progressPercent = 100;
+        AddLog("Pipeline", $"Proceso finalizado. Vacantes nuevas: {total}.", total, false);
+
+        await ActiveProfile.RefreshAsync();
+        StateHasChanged();
+    }
+
+    private void HandleError(Guid pid, string message)
+    {
+        if (disposed || pid != profileId)
+        {
+            return;
+        }
+
+        isRunning = false;
+        errorMessage = $"La búsqueda falló: {message}";
+        AddLog("Pipeline", message, 0, true);
+    }
+
+    private void AddLog(string portal, string message, int jobsFound, bool isError)
+    {
+        log.Add(new LogEntry(DateTime.Now, portal, message, jobsFound, isError));
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+
+        if (hub is not null)
+        {
+            try
+            {
+                await hub.DisposeAsync();
+            }
+            catch
+            {
+                // La conexión puede estar ya cerrada; no es relevante al desechar el componente.
+            }
+        }
+    }
+}

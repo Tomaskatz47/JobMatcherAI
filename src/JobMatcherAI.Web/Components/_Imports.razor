@@ -1,4 +1,4 @@
-﻿@using System.Net.Http
+@using System.Net.Http
 @using System.Net.Http.Json
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.AspNetCore.Components.Routing
@@ -6,6 +6,15 @@
 @using static Microsoft.AspNetCore.Components.Web.RenderMode
 @using Microsoft.AspNetCore.Components.Web.Virtualization
 @using Microsoft.JSInterop
+@using Microsoft.EntityFrameworkCore
+@using MediatR
 @using JobMatcherAI.Web
 @using JobMatcherAI.Web.Components
 @using JobMatcherAI.Web.Components.Layout
+@using JobMatcherAI.Web.Components.Shared
+@using JobMatcherAI.Web.Services
+@using JobMatcherAI.Application.Common.Interfaces
+@using JobMatcherAI.Application.Features.CvIngestion
+@using JobMatcherAI.Application.Features.JobScraping
+@using JobMatcherAI.Domain.Entities
+@using JobMatcherAI.Domain.Enums

@@ -1,0 +1,316 @@
+@page "/"
+@page "/profile"
+@rendermode InteractiveServer
+@inject IServiceScopeFactory ScopeFactory
+@inject ActiveProfileState ActiveProfile
+
+<PageTitle>Mi Perfil &amp; CV · JobMatcherAI</PageTitle>
+
+<div class="page-header">
+    <h1>Mi Perfil &amp; CV</h1>
+    <p>Sube tu CV, revisa lo que extrajo la IA y ajusta las consultas de búsqueda antes de buscar.</p>
+</div>
+
+@if (errorMessage is not null)
+{
+    <div class="alert alert-danger d-flex justify-content-between align-items-start" role="alert">
+        <span>@errorMessage</span>
+        <button type="button" class="btn-close" aria-label="Cerrar" @onclick="() => errorMessage = null"></button>
+    </div>
+}
+
+@if (savedMessage is not null)
+{
+    <div class="alert alert-success d-flex justify-content-between align-items-start" role="status">
+        <span>@savedMessage</span>
+        <button type="button" class="btn-close" aria-label="Cerrar" @onclick="() => savedMessage = null"></button>
+    </div>
+}
+
+<div class="card section-card mb-4">
+    <div class="card-body">
+        <div class="drop-zone @(isAnalyzing ? "is-busy" : null)">
+            <InputFile class="drop-zone-input" OnChange="OnFileSelectedAsync" accept=".pdf,.docx" disabled="@isAnalyzing" />
+
+            @if (isAnalyzing)
+            {
+                <div class="spinner-border text-primary mb-2" role="status" aria-hidden="true"></div>
+                <div class="fw-semibold">Analizando CV con IA...</div>
+                <div class="text-muted small">Extrayendo texto, perfilando y generando embeddings. Puede tardar unos segundos.</div>
+            }
+            else
+            {
+                <div class="drop-zone-icon mb-1">📄</div>
+                <div class="fw-semibold">Arrastra tu CV aquí o haz clic para seleccionarlo</div>
+                <div class="text-muted small">Formatos .pdf o .docx · máximo 10 MB</div>
+            }
+        </div>
+    </div>
+</div>
+
+@if (profile is null)
+{
+    @if (!isAnalyzing)
+    {
+        <div class="text-center text-muted py-4">Aún no hay un perfil cargado. Sube tu CV para comenzar.</div>
+    }
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="stat-card"><div class="stat-label">Nombre</div><div class="stat-value">@(profile.FullName ?? "No detectado")</div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card"><div class="stat-label">Seniority</div><div class="stat-value">@(string.IsNullOrWhiteSpace(profile.Seniority) ? "—" : profile.Seniority)</div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card"><div class="stat-label">Experiencia</div><div class="stat-value">@ExperienceText</div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card"><div class="stat-label">Ubicación</div><div class="stat-value">@(profile.Location ?? "No detectada")</div></div>
+        </div>
+    </div>
+
+    <div class="card section-card mb-4">
+        <div class="card-header">Hard Skills <span class="text-muted fw-normal small">(@skills.Count)</span></div>
+        <div class="card-body">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                @if (skills.Count == 0)
+                {
+                    <span class="text-muted small">Sin skills. Agrega algunas manualmente.</span>
+                }
+                @foreach (var skill in skills.ToList())
+                {
+                    <span class="chip">@skill
+                        <button type="button" aria-label="Quitar @skill" @onclick="() => skills.Remove(skill)">✕</button>
+                    </span>
+                }
+            </div>
+            <div class="input-group" style="max-width: 420px;">
+                <input class="form-control" placeholder="Agregar skill (ej. Docker)" @bind="newSkill" @bind:event="oninput"
+                       @onkeydown="OnSkillKeyDown" />
+                <button type="button" class="btn btn-outline-primary" @onclick="AddSkill">Agregar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card section-card mb-4">
+        <div class="card-header">Consultas de búsqueda <span class="text-muted fw-normal small">(se usarán en los portales)</span></div>
+        <div class="card-body">
+            <p class="text-muted small">Edita, elimina o agrega las consultas que generó la IA. Mantenlas cortas (2–4 palabras).</p>
+            @for (var i = 0; i < queries.Count; i++)
+            {
+                var index = i;
+                <div class="input-group mb-2">
+                    <span class="input-group-text">@(index + 1)</span>
+                    <input class="form-control" value="@queries[index]" @onchange="e => queries[index] = e.Value?.ToString() ?? string.Empty" />
+                    <button type="button" class="btn btn-outline-danger" aria-label="Eliminar consulta" @onclick="() => queries.RemoveAt(index)">✕</button>
+                </div>
+            }
+            <div class="input-group mt-3" style="max-width: 520px;">
+                <input class="form-control" placeholder="Nueva consulta (ej. Backend .NET)" @bind="newQuery" @bind:event="oninput"
+                       @onkeydown="OnQueryKeyDown" />
+                <button type="button" class="btn btn-outline-primary" @onclick="AddQuery">Agregar</button>
+            </div>
+        </div>
+    </div>
+
+    <details class="card section-card mb-4">
+        <summary class="card-header" style="cursor: pointer;">Resumen semántico (usado para embeddings)</summary>
+        <div class="card-body">
+            <p class="mb-0" style="white-space: pre-wrap;">@(string.IsNullOrWhiteSpace(profile.SemanticSummary) ? "Sin resumen." : profile.SemanticSummary)</p>
+        </div>
+    </details>
+
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-primary" disabled="@isSaving" @onclick="SaveAsync">
+            @if (isSaving)
+            {
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            }
+            Guardar cambios
+        </button>
+        <a class="btn btn-outline-secondary" href="scraping">Ir a Búsqueda y Scraping →</a>
+    </div>
+}
+
+@code {
+    private const long MaxFileSizeBytes = 10 * 1024 * 1024;
+
+    private CandidateProfile? profile;
+    private readonly List<string> skills = [];
+    private readonly List<string> queries = [];
+    private string newSkill = string.Empty;
+    private string newQuery = string.Empty;
+    private bool isAnalyzing;
+    private bool isSaving;
+    private string? errorMessage;
+    private string? savedMessage;
+
+    private string ExperienceText =>
+        profile?.TotalYearsExperience is { } years ? $"{years:0.#} años" : "No especificada";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ActiveProfile.EnsureLoadedAsync();
+        if (ActiveProfile.ProfileId is { } id)
+        {
+            await LoadProfileAsync(id);
+        }
+    }
+
+    private async Task LoadProfileAsync(Guid id)
+    {
+        await using var scope = ScopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+
+        profile = await db.CandidateProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
+
+        skills.Clear();
+        queries.Clear();
+        if (profile is not null)
+        {
+            skills.AddRange(profile.HardSkills);
+            queries.AddRange(profile.SearchQueries);
+        }
+    }
+
+    private async Task OnFileSelectedAsync(InputFileChangeEventArgs e)
+    {
+        errorMessage = null;
+        savedMessage = null;
+
+        var file = e.File;
+        var extension = Path.GetExtension(file.Name).ToLowerInvariant();
+
+        if (extension is not (".pdf" or ".docx"))
+        {
+            errorMessage = "Formato no soportado. Sube un archivo .pdf o .docx.";
+            return;
+        }
+
+        if (file.Size > MaxFileSizeBytes)
+        {
+            errorMessage = "El archivo supera el máximo permitido de 10 MB.";
+            return;
+        }
+
+        isAnalyzing = true;
+        StateHasChanged();
+
+        try
+        {
+            await using var buffer = new MemoryStream();
+            await using (var upload = file.OpenReadStream(MaxFileSizeBytes))
+            {
+                await upload.CopyToAsync(buffer);
+            }
+
+            buffer.Position = 0;
+
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+            var profileId = await mediator.Send(new UploadAndAnalyzeCvCommand(buffer, file.Name));
+
+            await LoadProfileAsync(profileId);
+            await ActiveProfile.RefreshAsync();
+            savedMessage = "CV analizado correctamente. Revisa y ajusta el perfil antes de buscar.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"No se pudo analizar el CV: {ex.Message}";
+        }
+        finally
+        {
+            isAnalyzing = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (profile is null)
+        {
+            return;
+        }
+
+        isSaving = true;
+        errorMessage = null;
+        savedMessage = null;
+
+        try
+        {
+            var cleanSkills = Clean(skills);
+            var cleanQueries = Clean(queries);
+
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+
+            var entity = await db.CandidateProfiles.FirstAsync(p => p.Id == profile.Id);
+            entity.HardSkills = cleanSkills;
+            entity.SearchQueries = cleanQueries;
+            entity.UpdatedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync();
+
+            skills.Clear();
+            skills.AddRange(cleanSkills);
+            queries.Clear();
+            queries.AddRange(cleanQueries);
+
+            await ActiveProfile.RefreshAsync();
+            savedMessage = "Perfil guardado correctamente.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"No se pudo guardar el perfil: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private void AddSkill()
+    {
+        var value = newSkill.Trim();
+        if (value.Length > 0 && !skills.Contains(value, StringComparer.OrdinalIgnoreCase))
+        {
+            skills.Add(value);
+        }
+
+        newSkill = string.Empty;
+    }
+
+    private void AddQuery()
+    {
+        var value = newQuery.Trim();
+        if (value.Length > 0 && !queries.Contains(value, StringComparer.OrdinalIgnoreCase))
+        {
+            queries.Add(value);
+        }
+
+        newQuery = string.Empty;
+    }
+
+    private void OnSkillKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            AddSkill();
+        }
+    }
+
+    private void OnQueryKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            AddQuery();
+        }
+    }
+
+    private static List<string> Clean(IEnumerable<string> items) =>
+        items.Select(i => i.Trim())
+            .Where(i => i.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+}

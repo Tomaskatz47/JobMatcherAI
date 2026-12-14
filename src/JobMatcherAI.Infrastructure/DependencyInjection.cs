@@ -1,3 +1,4 @@
+using System.ClientModel;
 using JobMatcherAI.Application.Common.Interfaces;
 using JobMatcherAI.Infrastructure.AI.Services;
 using JobMatcherAI.Infrastructure.Documents;
@@ -15,6 +16,10 @@ namespace JobMatcherAI.Infrastructure;
 
 public static class DependencyInjection
 {
+    private const string DefaultGeminiOpenAiEndpoint = "https://generativelanguage.googleapis.com/v1beta/openai/";
+    private const string DefaultChatModel = "gemini-2.5-flash";
+    private const string DefaultEmbeddingModel = "gemini-embedding-001";
+
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -33,52 +38,60 @@ public static class DependencyInjection
         services.AddScoped<IApplicationDbContext>(provider =>
             provider.GetRequiredService<AppDbContext>());
 
-        // AI Clients (OpenAI + Microsoft.Extensions.AI)
+        // AI Clients (Google Gemini via OpenAI-compatible endpoint + Microsoft.Extensions.AI)
         services.AddSingleton<OpenAIClient>(_ =>
         {
             var apiKey = configuration["AI:ApiKey"];
             if (string.IsNullOrWhiteSpace(apiKey))
             {
-                apiKey = Environment.GetEnvironmentVariable("OPENAI_API_KEY");
+                apiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY");
             }
 
             if (string.IsNullOrWhiteSpace(apiKey))
             {
                 throw new InvalidOperationException(
-                    "No se configuró 'AI:ApiKey' en IConfiguration ni la variable de entorno 'OPENAI_API_KEY'.");
+                    "No se configuró 'AI:ApiKey' en IConfiguration ni la variable de entorno 'GEMINI_API_KEY'.");
             }
 
-            return new OpenAIClient(apiKey);
+            var endpoint = configuration["AI:Endpoint"];
+            if (string.IsNullOrWhiteSpace(endpoint))
+            {
+                endpoint = DefaultGeminiOpenAiEndpoint;
+            }
+
+            return new OpenAIClient(
+                new ApiKeyCredential(apiKey),
+                new OpenAIClientOptions { Endpoint = new Uri(endpoint) });
         });
 
         services.AddSingleton<IChatClient>(sp =>
         {
-            var openAiClient = sp.GetRequiredService<OpenAIClient>();
+            var client = sp.GetRequiredService<OpenAIClient>();
             var model = configuration["AI:Model"];
             if (string.IsNullOrWhiteSpace(model))
             {
-                model = "gpt-4o-mini";
+                model = DefaultChatModel;
             }
 
-            return openAiClient.GetChatClient(model).AsIChatClient();
+            return client.GetChatClient(model).AsIChatClient();
         });
 
         services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(sp =>
         {
-            var openAiClient = sp.GetRequiredService<OpenAIClient>();
+            var client = sp.GetRequiredService<OpenAIClient>();
             var embeddingModel = configuration["AI:EmbeddingModel"];
             if (string.IsNullOrWhiteSpace(embeddingModel))
             {
-                embeddingModel = "text-embedding-3-small";
+                embeddingModel = DefaultEmbeddingModel;
             }
 
-            return openAiClient.GetEmbeddingClient(embeddingModel).AsIEmbeddingGenerator();
+            return client.GetEmbeddingClient(embeddingModel).AsIEmbeddingGenerator();
         });
 
         // Document & AI Services
         services.AddScoped<ICvParserService, CompositeCvParserService>();
         services.AddScoped<ICvProfileExtractor, LlmProfileExtractor>();
-        services.AddScoped<IEmbeddingService, OpenAiEmbeddingService>();
+        services.AddScoped<IEmbeddingService, GeminiEmbeddingService>();
 
         // Scraping Infrastructure & Portals
         services.AddSingleton<PlaywrightBrowserFactory>();

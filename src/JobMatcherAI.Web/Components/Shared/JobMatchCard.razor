@@ -1,0 +1,144 @@
+<div class="card job-card mb-3 status-@Item.Status.ToString().ToLowerInvariant()">
+    <div class="card-body">
+        <div class="d-flex gap-3 align-items-start">
+            <span class="badge @ScoreClass score-badge" title="Compatibilidad calculada por IA">@ScoreText</span>
+
+            <div class="flex-grow-1 min-w-0">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <div>
+                        <h2 class="h6 mb-1 fw-semibold">@Item.Title</h2>
+                        <div class="text-muted small">
+                            🏢 @Item.Company
+                            @if (!string.IsNullOrWhiteSpace(Item.Location))
+                            {
+                                <span> · 📍 @Item.Location</span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(Item.Modality))
+                            {
+                                <span> · 🏠 @Item.Modality</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-start gap-1">
+                        <span class="badge text-bg-light border">@UiLabels.PortalIcon(Item.Source) @Item.Source</span>
+                        <span class="badge @StatusBadgeClass">@UiLabels.Status(Item.Status)</span>
+                    </div>
+                </div>
+
+                @if (Item.IsEvaluated)
+                {
+                    <button type="button" class="btn btn-link btn-sm px-0 mt-2" @onclick="() => expanded = !expanded">
+                        @(expanded ? "▾ Ocultar análisis IA" : "▸ Ver análisis IA")
+                    </button>
+                }
+                else
+                {
+                    <div class="text-muted small mt-2">⏳ Aún sin evaluación de IA para este perfil.</div>
+                }
+
+                @if (expanded && Item.IsEvaluated)
+                {
+                    <div class="mt-2">
+                        @if (!string.IsNullOrWhiteSpace(Item.FitRationale))
+                        {
+                            <div class="rationale-box mb-3">
+                                <div class="fw-semibold small mb-1">Por qué encaja</div>
+                                <div class="small">@Item.FitRationale</div>
+                            </div>
+                        }
+
+                        @if (Item.MatchedSkills.Count > 0)
+                        {
+                            <div class="mb-2">
+                                <div class="small fw-semibold mb-1">Skills que coinciden</div>
+                                @foreach (var skill in Item.MatchedSkills)
+                                {
+                                    <span class="badge text-bg-success me-1 mb-1">✓ @skill</span>
+                                }
+                            </div>
+                        }
+
+                        @if (Item.MissingGaps.Count > 0)
+                        {
+                            <div class="mb-3">
+                                <div class="small fw-semibold mb-1">Brechas detectadas</div>
+                                @foreach (var gap in Item.MissingGaps)
+                                {
+                                    <span class="badge text-bg-danger me-1 mb-1">✗ @gap</span>
+                                }
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(Item.CvTailoringTip))
+                        {
+                            <div class="tip-box">
+                                <div class="fw-semibold small mb-1">💡 Consejo para adaptar tu CV</div>
+                                <div class="small">@Item.CvTailoringTip</div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                    @if (IsSafeUrl)
+                    {
+                        <a class="btn btn-primary btn-sm" href="@Item.Url" target="_blank" rel="noopener noreferrer"
+                           @onclick="ApplyAsync">Postular ↗</a>
+                    }
+                    <button type="button" class="btn btn-outline-danger btn-sm"
+                            disabled="@(Item.Status == ApplicationStatus.Discarded)"
+                            @onclick="() => ChangeStatusAsync(ApplicationStatus.Discarded)">Descartar</button>
+
+                    <select class="form-select form-select-sm w-auto ms-auto" aria-label="Estado"
+                            value="@Item.Status" @onchange="OnStatusSelectedAsync">
+                        @foreach (var status in Enum.GetValues<ApplicationStatus>())
+                        {
+                            <option value="@status">@UiLabels.Status(status)</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private bool expanded;
+
+    [Parameter, EditorRequired]
+    public JobMatchViewModel Item { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<StatusChange> OnStatusChange { get; set; }
+
+    private string ScoreText => Item.FitScore is { } score ? $"{score}%" : "—";
+
+    private string ScoreClass => Item.FitScore switch
+    {
+        >= 80 => "text-bg-success",
+        >= 60 => "text-bg-warning",
+        _ => "text-bg-secondary"
+    };
+
+    private string StatusBadgeClass => Item.Status switch
+    {
+        ApplicationStatus.New => "text-bg-primary",
+        ApplicationStatus.Reviewed => "text-bg-info",
+        ApplicationStatus.Applied => "text-bg-success",
+        _ => "text-bg-secondary"
+    };
+
+    private bool IsSafeUrl =>
+        Uri.TryCreate(Item.Url, UriKind.Absolute, out var uri)
+        && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
+
+    private Task ApplyAsync() => ChangeStatusAsync(ApplicationStatus.Applied);
+
+    private Task ChangeStatusAsync(ApplicationStatus status) =>
+        OnStatusChange.InvokeAsync(new StatusChange(Item.JobId, status));
+
+    private Task OnStatusSelectedAsync(ChangeEventArgs e) =>
+        Enum.TryParse<ApplicationStatus>(e.Value?.ToString(), out var status)
+            ? ChangeStatusAsync(status)
+            : Task.CompletedTask;
+}

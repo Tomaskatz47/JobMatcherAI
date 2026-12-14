@@ -1,23 +1,58 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject ActiveProfileState ProfileState
 
-<div class="page">
-    <div class="sidebar">
+<div class="app-shell">
+    <aside class="app-sidebar">
         <NavMenu />
-    </div>
+    </aside>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
+    <div class="app-main">
+        <header class="app-header">
+            <div class="header-context">
+                <span class="header-label">Perfil activo</span>
+                @if (ProfileState.ProfileId is not null)
+                {
+                    <span class="badge rounded-pill text-bg-primary header-badge" title="@ProfileState.Seniority">
+                        👤 @ProfileState.ProfileName
+                    </span>
+                }
+                else
+                {
+                    <a class="badge rounded-pill text-bg-secondary header-badge text-decoration-none" href="profile">
+                        Sin perfil · Subir CV
+                    </a>
+                }
+            </div>
 
-        <article class="content px-4">
+            <a class="header-new-jobs text-decoration-none" href="matches" title="Vacantes nuevas sin revisar">
+                <span class="header-label">Sin revisar</span>
+                <span class="badge rounded-pill @(ProfileState.NewJobsCount > 0 ? "text-bg-danger" : "text-bg-light border")">
+                    🔔 @ProfileState.NewJobsCount @(ProfileState.NewJobsCount == 1 ? "nueva" : "nuevas")
+                </span>
+            </a>
+        </header>
+
+        <main class="app-content">
             @Body
-        </article>
-    </main>
+        </main>
+    </div>
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
+    Ocurrió un error inesperado.
+    <a href="." class="reload">Recargar</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        ProfileState.Changed += OnProfileStateChanged;
+        await ProfileState.EnsureLoadedAsync();
+    }
+
+    private void OnProfileStateChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => ProfileState.Changed -= OnProfileStateChanged;
+}

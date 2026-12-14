@@ -3,6 +3,7 @@ using JobMatcherAI.Application.Features.JobScraping;
 using JobMatcherAI.Infrastructure;
 using JobMatcherAI.Web.Components;
 using JobMatcherAI.Web.Hubs;
+using JobMatcherAI.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddSignalR();
+builder.Services.AddScoped<ActiveProfileState>();
 builder.Services.AddSingleton<IScrapingProgressNotifier, SignalRScrapingProgressNotifier>();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();

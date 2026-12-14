@@ -115,11 +115,25 @@ public sealed class JobScrapingOrchestrator(
             logger.LogInformation(
                 "Las {Total} vacantes extraídas ya existían en la base de datos.",
                 candidatesByHash.Count);
+
+            await progressNotifier.NotifyProgressAsync(
+                candidateProfileId,
+                "Deduplicación",
+                $"{candidatesByHash.Count} ofertas únicas encontradas; todas ya existían, 0 nuevas guardadas.",
+                0,
+                ct);
             return;
         }
 
         dbContext.JobPostings.AddRange(newPostings);
         await dbContext.SaveChangesAsync(ct);
+
+        await progressNotifier.NotifyProgressAsync(
+            candidateProfileId,
+            "Deduplicación",
+            $"{candidatesByHash.Count} ofertas únicas: {candidatesByHash.Count - newPostings.Count} duplicadas descartadas, {newPostings.Count} nuevas guardadas.",
+            newPostings.Count,
+            ct);
 
         logger.LogInformation(
             "Pipeline de scraping completado: {NewCount} vacantes nuevas guardadas ({DuplicateCount} duplicadas omitidas).",
