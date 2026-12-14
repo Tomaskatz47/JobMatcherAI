@@ -598,3 +598,44 @@ return:
     docker compose up -d
 
     Y abre http://localhost:18888 mientras ejecutas dotnet run --project src/JobMatcherAI.Web.
+
+p13:
+    Agrega automatización programada de scraping y matching en `JobMatcherAI.Infrastructure` y `JobMatcherAI.Web`:
+
+    1. En `Domain/Entities/CandidateProfile.cs`:
+    - Agrega las propiedades `AutoSearchEnabled` (bool, default `false`), `AutoSearchIntervalHours` (int, default `24`), `LastAutoSearchAt` (DateTime?) y `PreferredPortals` (List<PortalSource>).
+    - Genera y aplica la migración de EF Core `AddAutoSearchSettings` en `Infrastructure/Persistence/Migrations`.
+
+    2. En `Infrastructure/BackgroundJobs/ScheduledJobSearchService.cs`:
+    - Implementa un `BackgroundService` con `PeriodicTimer(TimeSpan.FromMinutes(30))` que revise los perfiles con `AutoSearchEnabled == true` cuya última ejecución (`LastAutoSearchAt`) supere `AutoSearchIntervalHours`.
+    - Encola automáticamente un `ScrapingJobRequest` en `IScrapingTaskQueue` usando `PreferredPortals` (o `GetOnBoard` y `Bumeran` por defecto) y actualiza `LastAutoSearchAt = DateTime.UtcNow`.
+
+    3. En `JobMatcherAI.Web/Components/Pages/ProfileSetup.razor`:
+    - Agrega una tarjeta de configuración *"Búsqueda Automática Periódica"* con un switch para activar/desactivar `AutoSearchEnabled`, selector de frecuencia (cada 12h, 24h o 48h), checkboxes de portales preferidos y la fecha/hora de la última ejecución automática.
+
+    4. Registra `ScheduledJobSearchService` como `HostedService` en `Program.cs` y verifica con `dotnet build`.
+Return:
+    La automatización programada de scraping y matching está implementada y compila con 0 advertencias y 0 errores (verificado en JobMatcherAI.Web mediante salida aislada porque tu instancia actual con PID 22908 está corriendo y bloquea bin\Debug).
+
+    Cambios Realizados
+
+    Entidad y Configuración EF Core:
+
+    CandidateProfile.cs: agregadas AutoSearchEnabled (false), AutoSearchIntervalHours (24), LastAutoSearchAt (DateTime?) y PreferredPortals (List<PortalSource>).
+    CandidateProfileConfiguration.cs: mapeadas con valores por defecto y PreferredPortals convertido a integer[] nativo en PostgreSQL.
+
+    Servicio Programado en Segundo Plano:
+
+    ScheduledJobSearchService.cs: BackgroundService con PeriodicTimer(TimeSpan.FromMinutes(30)) que evalúa perfiles con AutoSearchEnabled == true cuyo intervalo haya vencido, encola ScrapingJobRequest en IScrapingTaskQueue (usando PreferredPortals o GetOnBoard + Bumeran por defecto) y actualiza LastAutoSearchAt = DateTime.UtcNow.
+    Program.cs: registrado builder.Services.AddHostedService<ScheduledJobSearchService>().
+
+    UI de Configuración en ProfileSetup.razor:
+
+    Agregada la tarjeta "⏰ Búsqueda Automática Periódica" con switch para AutoSearchEnabled, selector de frecuencia (12h, 24h, 48h), checkboxes de portales preferidos, visualización de la última ejecución automática y persistencia al guardar el perfil.
+    Pendiente (requiere detener JobMatcherAI.Web)
+
+    Como JobMatcherAI.Web (PID 22908) está corriendo y bloquea bin\Debug, no se pudo generar ni aplicar todavía la migración AddAutoSearchSettings. Detén tu instancia (Ctrl+C) y ejecuta:
+
+    powershell
+    dotnet ef migrations add AddAutoSearchSettings --project src/JobMatcherAI.Infrastructure --startup-project src/JobMatcherAI.Web --output-dir Persistence/Migrations
+    dotnet ef database update --project src/JobMatcherAI.Infrastructure --startup-project src/JobMatcherAI.Web

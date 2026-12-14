@@ -142,20 +142,23 @@ public sealed partial class BumeranPlaywrightScraper(
             ? href
             : $"{BaseUrl}{(href.StartsWith('/') ? href : $"/{href}")}";
 
-        var title = await TryGetTextAsync(card, "h2, h3, [data-testid='job-title']");
-        var company = await TryGetTextAsync(card, "[data-testid='company-name'], span[class*='company'], h4");
-        var location = await TryGetTextAsync(card, "[data-testid='job-location'], span[class*='location']");
-        var modality = await TryGetTextAsync(card, "[data-testid='job-modality'], span[class*='modality']");
-        var description = await TryGetTextAsync(card, "p, [data-testid='job-description']");
+        var title = await TryGetFirstValidTextAsync(
+            card,
+            "h2, h3, [data-testid='job-title'], [class*='title' i]",
+            text => !IsMetadataBadgeLine(text));
 
         var rawText = (await card.InnerTextAsync())?.Trim() ?? string.Empty;
         var lines = rawText
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .ToList();
 
+        var contentLines = lines
+            .Where(line => !IsMetadataBadgeLine(line))
+            .ToList();
+
         if (string.IsNullOrWhiteSpace(title))
         {
-            title = lines.FirstOrDefault();
+            title = contentLines.FirstOrDefault();
         }
 
         if (string.IsNullOrWhiteSpace(title))
@@ -163,14 +166,44 @@ public sealed partial class BumeranPlaywrightScraper(
             return null;
         }
 
+        var company = await TryGetFirstValidTextAsync(
+            card,
+            "[data-testid='company-name'], [class*='company' i], span[class*='empresa' i], h4",
+            text => !IsMetadataBadgeLine(text)
+                    && !text.Equals(title, StringComparison.OrdinalIgnoreCase));
+
+        var location = await TryGetFirstValidTextAsync(
+            card,
+            "[data-testid='job-location'], span[class*='location' i], [class*='location' i]",
+            text => !IsMetadataBadgeLine(text)
+                    && !text.Equals(title, StringComparison.OrdinalIgnoreCase));
+
+        var modality = await TryGetFirstValidTextAsync(
+            card,
+            "[data-testid='job-modality'], span[class*='modality' i], [class*='modality' i]",
+            text => !IsMetadataBadgeLine(text));
+
+        var description = await TryGetFirstValidTextAsync(
+            card,
+            "p, [data-testid='job-description']",
+            text => !IsMetadataBadgeLine(text)
+                    && !text.Equals(title, StringComparison.OrdinalIgnoreCase));
+
         if (string.IsNullOrWhiteSpace(company))
         {
-            company = lines.Count > 1 ? lines[1] : "Empresa Confidencial";
+            var fallbackCompany = contentLines.FirstOrDefault(line =>
+                !line.Equals(title, StringComparison.OrdinalIgnoreCase)
+                && (location is null || !line.Equals(location, StringComparison.OrdinalIgnoreCase))
+                && (modality is null || !line.Equals(modality, StringComparison.OrdinalIgnoreCase)));
+
+            company = string.IsNullOrWhiteSpace(fallbackCompany)
+                ? "Confidencial"
+                : fallbackCompany;
         }
 
         if (string.IsNullOrWhiteSpace(description))
         {
-            description = string.Join(" | ", lines);
+            description = string.Join(" | ", contentLines);
         }
 
         var externalIdMatch = JobIdRegex().Match(absoluteUrl);
@@ -188,17 +221,40 @@ public sealed partial class BumeranPlaywrightScraper(
             PublishedAt: null);
     }
 
-    private static async Task<string?> TryGetTextAsync(IElementHandle root, string selector)
+    private static async Task<string?> TryGetFirstValidTextAsync(
+        IElementHandle root,
+        string selector,
+        Func<string, bool> predicate)
     {
-        var element = await root.QuerySelectorAsync(selector);
-        if (element is null)
+        var elements = await root.QuerySelectorAllAsync(selector);
+        foreach (var element in elements)
         {
-            return null;
+            var text = await element.InnerTextAsync();
+            var trimmed = text?.Trim();
+            if (!string.IsNullOrWhiteSpace(trimmed) && predicate(trimmed))
+            {
+                return trimmed;
+            }
         }
 
-        var text = await element.InnerTextAsync();
-        return string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+        return null;
     }
+
+    private static bool IsMetadataBadgeLine(string line)
+    {
+        var trimmed = line.Trim();
+        if (trimmed.Length == 0)
+        {
+            return true;
+        }
+
+        return MetadataBadgeRegex().IsMatch(trimmed);
+    }
+
+    [GeneratedRegex(
+        @"^(?:publicado|actualizado|hace\s+\d+|hoy|ayer|nuevo|nueva|destacado|postulaci[oó]n\s+r[aá]pida|multiples?\s+vacantes)\b",
+        RegexOptions.IgnoreCase)]
+    private static partial Regex MetadataBadgeRegex();
 
     private static string BuildSearchSlug(string query)
     {

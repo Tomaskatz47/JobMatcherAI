@@ -12,7 +12,11 @@ public sealed class JobMatchViewModel
 
     public string? Location { get; init; }
 
+    public string? Country { get; init; }
+
     public string? Modality { get; init; }
+
+    public string? Description { get; init; }
 
     public PortalSource Source { get; init; }
 

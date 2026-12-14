@@ -120,8 +120,21 @@ public static class DependencyInjection
         })
         .AddStandardResilienceHandler();
 
+        services.AddHttpClient(LinkedInGuestScraper.HttpClientName, client =>
+        {
+            client.BaseAddress = new Uri("https://www.linkedin.com/");
+            client.DefaultRequestHeaders.Add(
+                "User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+            client.DefaultRequestHeaders.Add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+            client.DefaultRequestHeaders.Add("Accept-Language", "es-ES,es;q=0.9,en;q=0.8");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        })
+        .AddStandardResilienceHandler();
+
         services.AddScoped<IJobPortalScraper, GetOnBoardApiScraper>();
         services.AddScoped<IJobPortalScraper, BumeranPlaywrightScraper>();
+        services.AddScoped<IJobPortalScraper, LinkedInGuestScraper>();
         services.AddScoped<IJobScrapingOrchestrator, JobScrapingOrchestrator>();
 
         return services;

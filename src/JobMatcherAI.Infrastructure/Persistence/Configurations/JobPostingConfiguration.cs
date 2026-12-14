@@ -34,6 +34,9 @@ public class JobPostingConfiguration : IEntityTypeConfiguration<JobPosting>
         builder.Property(x => x.Location)
             .HasMaxLength(250);
 
+        builder.Property(x => x.Country)
+            .HasMaxLength(100);
+
         builder.Property(x => x.Modality)
             .HasMaxLength(100);
 

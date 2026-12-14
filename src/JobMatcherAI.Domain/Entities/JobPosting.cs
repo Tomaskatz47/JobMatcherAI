@@ -20,6 +20,8 @@ public class JobPosting
 
     public string? Location { get; set; }
 
+    public string? Country { get; set; }
+
     public string? Modality { get; set; }
 
     public string Description { get; set; } = string.Empty;
@@ -52,5 +54,68 @@ public class JobPosting
         var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(payload));
 
         return Convert.ToHexStringLower(hashBytes);
+    }
+
+    public static string NormalizeCountry(string? rawLocation, PortalSource source)
+    {
+        var loc = rawLocation?.Trim() ?? string.Empty;
+
+        if (!string.IsNullOrEmpty(loc))
+        {
+            if (ContainsAny(loc, "chile", "santiago"))
+            {
+                return "Chile";
+            }
+
+            if (ContainsAny(loc, "méxico", "mexico", "cdmx", "guadalajara", "monterrey"))
+            {
+                return "México";
+            }
+
+            if (ContainsAny(loc, "colombia", "bogotá", "bogota", "medellín", "medellin"))
+            {
+                return "Colombia";
+            }
+
+            if (ContainsAny(loc, "uruguay", "montevideo"))
+            {
+                return "Uruguay";
+            }
+
+            if (ContainsAny(loc, "españa", "espana", "madrid", "barcelona"))
+            {
+                return "España";
+            }
+
+            if (ContainsAny(loc, "argentina", "caba", "buenos aires", "córdoba", "cordoba", "rosario", "mendoza"))
+            {
+                return "Argentina";
+            }
+        }
+
+        if (source == PortalSource.Bumeran)
+        {
+            return "Argentina";
+        }
+
+        if (!string.IsNullOrEmpty(loc) && ContainsAny(loc, "remoto", "remote", "latam", "anywhere"))
+        {
+            return "Remoto / Internacional";
+        }
+
+        return "Sin especificar";
+    }
+
+    private static bool ContainsAny(string text, params string[] terms)
+    {
+        foreach (var term in terms)
+        {
+            if (text.Contains(term, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

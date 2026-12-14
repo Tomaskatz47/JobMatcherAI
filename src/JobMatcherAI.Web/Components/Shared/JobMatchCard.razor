@@ -30,6 +30,10 @@
                     </div>
                     <div class="d-flex flex-wrap align-items-start gap-1">
                         <span class="badge text-bg-light border">@UiLabels.PortalIcon(Item.Source) @Item.Source</span>
+                        @if (!string.IsNullOrWhiteSpace(Item.Country))
+                        {
+                            <span class="badge text-bg-light border" title="País normalizado">🌎 @Item.Country</span>
+                        }
                         <span class="badge @StatusBadgeClass">@UiLabels.Status(Item.Status)</span>
                     </div>
                 </div>

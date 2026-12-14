@@ -36,9 +36,27 @@
 <div class="card section-card mb-4">
     <div class="card-body">
         <div class="row g-3 align-items-end">
-            <div class="col-6 col-lg-2">
-                <label class="form-label small text-muted mb-1">Portal</label>
-                <select class="form-select form-select-sm" @bind="portalFilter">
+            <div class="col-12 col-md-4">
+                <label class="form-label small text-muted mb-1" for="filter-search">Búsqueda</label>
+                <input id="filter-search" type="search" class="form-control form-control-sm"
+                       placeholder="Buscar por puesto, empresa o skill..."
+                       @bind="searchText" @bind:event="oninput" />
+            </div>
+
+            <div class="col-6 col-md-3">
+                <label class="form-label small text-muted mb-1" for="filter-country">País</label>
+                <select id="filter-country" class="form-select form-select-sm" @bind="selectedCountry">
+                    <option value="">Todos (@items.Count)</option>
+                    @foreach (var country in CountryFacets())
+                    {
+                        <option value="@country.Name">@country.Name (@country.Count)</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label class="form-label small text-muted mb-1" for="filter-portal">Portal</label>
+                <select id="filter-portal" class="form-select form-select-sm" @bind="selectedPortal">
                     <option value="">Todos</option>
                     @foreach (var source in Enum.GetValues<PortalSource>())
                     {
@@ -46,9 +64,22 @@
                     }
                 </select>
             </div>
-            <div class="col-6 col-lg-2">
-                <label class="form-label small text-muted mb-1">Estado</label>
-                <select class="form-select form-select-sm" @bind="statusFilter">
+
+            <div class="col-12 col-md-3">
+                <label class="form-label small text-muted mb-1" for="filter-modality">Modalidad</label>
+                <select id="filter-modality" class="form-select form-select-sm" @bind="selectedModality">
+                    <option value="">Todas</option>
+                    <option value="Remoto">Remoto</option>
+                    <option value="Híbrido">Híbrido</option>
+                    <option value="Presencial">Presencial</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="row g-3 align-items-end mt-1">
+            <div class="col-6 col-md-2">
+                <label class="form-label small text-muted mb-1" for="filter-status">Estado</label>
+                <select id="filter-status" class="form-select form-select-sm" @bind="selectedStatus">
                     <option value="">Todos</option>
                     @foreach (var status in Enum.GetValues<ApplicationStatus>())
                     {
@@ -56,19 +87,42 @@
                     }
                 </select>
             </div>
-            <div class="col-12 col-lg-4">
-                <label class="form-label small text-muted mb-1">Score mínimo: <strong>@(minScore)%</strong></label>
-                <input type="range" class="form-range" min="0" max="100" step="5" @bind="minScore" @bind:event="oninput" />
+
+            <div class="col-6 col-md-3">
+                <label class="form-label small text-muted mb-1" for="filter-score">
+                    Score mínimo: <strong>@(minScore)%</strong>
+                </label>
+                <input id="filter-score" type="range" class="form-range" min="0" max="100" step="5"
+                       @bind="minScore" @bind:event="oninput" />
             </div>
-            <div class="col-6 col-lg-2">
-                <label class="form-label small text-muted mb-1">Ordenar por</label>
-                <select class="form-select form-select-sm" @bind="sortBy">
-                    <option value="score">Score IA</option>
-                    <option value="date">Fecha de publicación</option>
+
+            <div class="col-12 col-md-3">
+                <div class="form-check form-switch mb-1">
+                    <input class="form-check-input" type="checkbox" role="switch" id="filter-evaluated-only"
+                           @bind="onlyEvaluated" />
+                    <label class="form-check-label small" for="filter-evaluated-only">
+                        Solo vacantes evaluadas con IA
+                    </label>
+                </div>
+            </div>
+
+            <div class="col-6 col-md-2">
+                <label class="form-label small text-muted mb-1" for="filter-sort">Ordenar por</label>
+                <select id="filter-sort" class="form-select form-select-sm" @bind="sortBy">
+                    <option value="score">Score IA (Mayor a menor)</option>
+                    <option value="similarity">Similitud Semántica</option>
+                    <option value="date">Más recientes</option>
+                    <option value="company">Empresa (A-Z)</option>
                 </select>
             </div>
-            <div class="col-6 col-lg-2 text-lg-end">
-                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="ReloadAsync">↻ Actualizar</button>
+
+            <div class="col-6 col-md-2 d-flex gap-2 justify-content-md-end">
+                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="ClearFilters">
+                    Limpiar filtros
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="ReloadAsync" title="Actualizar">
+                    ↻
+                </button>
             </div>
         </div>
     </div>
@@ -106,11 +160,17 @@ else
 }
 
 @code {
+    private sealed record CountryFacet(string Name, int Count);
+
     private readonly List<JobMatchViewModel> items = [];
-    private string portalFilter = string.Empty;
-    private string statusFilter = string.Empty;
+    private string searchText = string.Empty;
+    private string selectedCountry = string.Empty;
+    private string selectedPortal = string.Empty;
+    private string selectedModality = string.Empty;
+    private string selectedStatus = string.Empty;
     private string sortBy = "score";
     private int minScore;
+    private bool onlyEvaluated;
     private bool isLoading = true;
     private bool isEvaluating;
     private string? errorMessage;
@@ -126,6 +186,18 @@ else
     {
         await ActiveProfile.RefreshAsync();
         await LoadAsync();
+    }
+
+    private void ClearFilters()
+    {
+        searchText = string.Empty;
+        selectedCountry = string.Empty;
+        selectedPortal = string.Empty;
+        selectedModality = string.Empty;
+        selectedStatus = string.Empty;
+        minScore = 0;
+        onlyEvaluated = false;
+        sortBy = "score";
     }
 
     private async Task EvaluatePendingAsync()
@@ -177,8 +249,8 @@ else
                 .Take(1000)
                 .Select(j => new
                 {
-                    j.Id, j.Title, j.Company, j.Location, j.Modality, j.Source,
-                    j.Url, j.PublishedAt, j.ScrapedAt, j.Status
+                    j.Id, j.Title, j.Company, j.Location, j.Country, j.Modality,
+                    j.Description, j.Source, j.Url, j.PublishedAt, j.ScrapedAt, j.Status
                 })
                 .ToListAsync();
 
@@ -201,7 +273,11 @@ else
                     Title = p.Title,
                     Company = p.Company,
                     Location = p.Location,
+                    Country = string.IsNullOrWhiteSpace(p.Country)
+                        ? JobPosting.NormalizeCountry(p.Location, p.Source)
+                        : p.Country,
                     Modality = p.Modality,
+                    Description = p.Description,
                     Source = p.Source,
                     Url = p.Url,
                     PublishedAt = p.PublishedAt,
@@ -226,18 +302,50 @@ else
         }
     }
 
+    private IEnumerable<CountryFacet> CountryFacets() =>
+        items
+            .GroupBy(i => string.IsNullOrWhiteSpace(i.Country) ? "Sin especificar" : i.Country!)
+            .Select(g => new CountryFacet(g.Key, g.Count()))
+            .OrderByDescending(c => c.Count)
+            .ThenBy(c => c.Name);
+
     private IEnumerable<JobMatchViewModel> FilteredItems()
     {
         IEnumerable<JobMatchViewModel> query = items;
 
-        if (Enum.TryParse<PortalSource>(portalFilter, out var portal))
+        if (!string.IsNullOrWhiteSpace(searchText))
+        {
+            var term = searchText.Trim();
+            query = query.Where(i =>
+                i.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || i.Company.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || (!string.IsNullOrWhiteSpace(i.Description) && i.Description.Contains(term, StringComparison.OrdinalIgnoreCase))
+                || i.MatchedSkills.Any(s => s.Contains(term, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(selectedCountry))
+        {
+            query = query.Where(i => string.Equals(i.Country, selectedCountry, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (Enum.TryParse<PortalSource>(selectedPortal, out var portal))
         {
             query = query.Where(i => i.Source == portal);
         }
 
-        if (Enum.TryParse<ApplicationStatus>(statusFilter, out var status))
+        if (!string.IsNullOrWhiteSpace(selectedModality))
+        {
+            query = query.Where(i => MatchesModality(i, selectedModality));
+        }
+
+        if (Enum.TryParse<ApplicationStatus>(selectedStatus, out var status))
         {
             query = query.Where(i => i.Status == status);
+        }
+
+        if (onlyEvaluated)
+        {
+            query = query.Where(i => i.IsEvaluated);
         }
 
         if (minScore > 0)
@@ -245,9 +353,37 @@ else
             query = query.Where(i => i.FitScore >= minScore);
         }
 
-        return sortBy == "date"
-            ? query.OrderByDescending(i => i.PublishedAt ?? i.ScrapedAt)
-            : query.OrderByDescending(i => i.FitScore ?? -1).ThenByDescending(i => i.PublishedAt ?? i.ScrapedAt);
+        return sortBy switch
+        {
+            "similarity" => query
+                .OrderByDescending(i => i.CosineSimilarity ?? -1.0)
+                .ThenByDescending(i => i.FitScore ?? -1),
+            "date" => query.OrderByDescending(i => i.PublishedAt ?? i.ScrapedAt),
+            "company" => query
+                .OrderBy(i => i.Company, StringComparer.OrdinalIgnoreCase)
+                .ThenByDescending(i => i.FitScore ?? -1),
+            _ => query
+                .OrderByDescending(i => i.FitScore ?? -1)
+                .ThenByDescending(i => i.PublishedAt ?? i.ScrapedAt)
+        };
+    }
+
+    private static bool MatchesModality(JobMatchViewModel item, string targetModality)
+    {
+        var haystack = $"{item.Modality} {item.Location} {item.Title}";
+
+        return targetModality switch
+        {
+            "Remoto" => haystack.Contains("remoto", StringComparison.OrdinalIgnoreCase)
+                        || haystack.Contains("remote", StringComparison.OrdinalIgnoreCase),
+            "Híbrido" => haystack.Contains("híbrido", StringComparison.OrdinalIgnoreCase)
+                         || haystack.Contains("hibrido", StringComparison.OrdinalIgnoreCase)
+                         || haystack.Contains("hybrid", StringComparison.OrdinalIgnoreCase),
+            "Presencial" => haystack.Contains("presencial", StringComparison.OrdinalIgnoreCase)
+                            || haystack.Contains("on-site", StringComparison.OrdinalIgnoreCase)
+                            || haystack.Contains("onsite", StringComparison.OrdinalIgnoreCase),
+            _ => true
+        };
     }
 
     private async Task OnStatusChangedAsync(StatusChange change)

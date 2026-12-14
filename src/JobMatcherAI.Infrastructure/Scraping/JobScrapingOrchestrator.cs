@@ -108,6 +108,7 @@ public sealed class JobScrapingOrchestrator(
                 Title = dto.Title,
                 Company = dto.Company,
                 Location = dto.Location,
+                Country = JobPosting.NormalizeCountry(dto.Location, dto.Source),
                 Modality = dto.Modality,
                 Description = dto.Description,
                 Url = dto.Url.Length > 1000 ? dto.Url[..1000] : dto.Url,
