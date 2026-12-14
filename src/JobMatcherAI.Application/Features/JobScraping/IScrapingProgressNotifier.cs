@@ -12,6 +12,7 @@ public interface IScrapingProgressNotifier
     Task NotifyCompletedAsync(
         Guid profileId,
         int totalNewJobs,
+        int evaluatedJobsCount = 0,
         CancellationToken ct = default);
 
     Task NotifyErrorAsync(

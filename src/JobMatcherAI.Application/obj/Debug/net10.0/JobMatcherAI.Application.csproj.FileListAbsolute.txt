@@ -14,3 +14,8 @@ D:\Code\JobMatcherAI\src\JobMatcherAI.Application\obj\Debug\net10.0\refint\JobMa
 D:\Code\JobMatcherAI\src\JobMatcherAI.Application\obj\Debug\net10.0\JobMatcherAI.Application.pdb
 D:\Code\JobMatcherAI\src\JobMatcherAI.Application\obj\Debug\net10.0\ref\JobMatcherAI.Application.dll
 D:\Code\JobMatcherAI\src\JobMatcherAI.Application\obj\Debug\net10.0\JobMatcherAI.Application.sourcelink.json
+D:\Code\JobMatcherAI\src\JobMatcherAI.Application\bin\verify\JobMatcherAI.Application.deps.json
+D:\Code\JobMatcherAI\src\JobMatcherAI.Application\bin\verify\JobMatcherAI.Application.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Application\bin\verify\JobMatcherAI.Application.pdb
+D:\Code\JobMatcherAI\src\JobMatcherAI.Application\bin\verify\JobMatcherAI.Domain.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Application\bin\verify\JobMatcherAI.Domain.pdb

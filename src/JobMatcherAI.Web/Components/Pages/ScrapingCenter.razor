@@ -96,7 +96,7 @@ else
         <div class="alert alert-success d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
                 <strong>¡Búsqueda finalizada!</strong>
-                Se guardaron <strong>@totalNewJobs</strong> vacantes nuevas.
+                Se guardaron <strong>@totalNewJobs</strong> vacantes nuevas y se evaluaron <strong>@totalEvaluatedJobs</strong> con IA.
             </div>
             <a class="btn btn-success" href="matches">Ver Matches Rankeados →</a>
         </div>
@@ -158,6 +158,7 @@ else
     private bool completed;
     private bool disposed;
     private int totalNewJobs;
+    private int totalEvaluatedJobs;
     private int progressPercent;
     private string? errorMessage;
 
@@ -230,8 +231,8 @@ else
             hub.On<Guid, string, string, int>("ScrapingProgress", (pid, portal, message, count) =>
                 InvokeAsync(() => HandleProgress(pid, portal, message, count)));
 
-            hub.On<Guid, int>("ScrapingCompleted", (pid, total) =>
-                InvokeAsync(() => HandleCompletedAsync(pid, total)));
+            hub.On<Guid, int, int>("ScrapingCompleted", (pid, total, evaluated) =>
+                InvokeAsync(() => HandleCompletedAsync(pid, total, evaluated)));
 
             hub.On<Guid, string>("ScrapingError", (pid, message) =>
                 InvokeAsync(() => HandleError(pid, message)));
@@ -265,6 +266,7 @@ else
         errorMessage = null;
         completed = false;
         totalNewJobs = 0;
+        totalEvaluatedJobs = 0;
         progressPercent = 0;
         log.Clear();
         finishedPortals.Clear();
@@ -304,7 +306,7 @@ else
         AddLog(portal, message, count, message.StartsWith("Error", StringComparison.OrdinalIgnoreCase));
     }
 
-    private async Task HandleCompletedAsync(Guid pid, int total)
+    private async Task HandleCompletedAsync(Guid pid, int total, int evaluated)
     {
         if (disposed || pid != profileId)
         {
@@ -314,8 +316,9 @@ else
         isRunning = false;
         completed = true;
         totalNewJobs = total;
+        totalEvaluatedJobs = evaluated;
         progressPercent = 100;
-        AddLog("Pipeline", $"Proceso finalizado. Vacantes nuevas: {total}.", total, false);
+        AddLog("Pipeline", $"Proceso finalizado. Vacantes nuevas: {total}. Evaluadas con IA: {evaluated}.", total, false);
 
         await ActiveProfile.RefreshAsync();
         StateHasChanged();

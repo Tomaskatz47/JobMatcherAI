@@ -10,3 +10,6 @@ D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\obj\Debug\net10.0\refint\JobMatcher
 D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\obj\Debug\net10.0\JobMatcherAI.Domain.pdb
 D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\obj\Debug\net10.0\ref\JobMatcherAI.Domain.dll
 D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\obj\Debug\net10.0\JobMatcherAI.Domain.sourcelink.json
+D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\bin\verify\JobMatcherAI.Domain.deps.json
+D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\bin\verify\JobMatcherAI.Domain.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Domain\bin\verify\JobMatcherAI.Domain.pdb

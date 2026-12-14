@@ -23,10 +23,11 @@ public sealed class SignalRScrapingProgressNotifier(
     public Task NotifyCompletedAsync(
         Guid profileId,
         int totalNewJobs,
+        int evaluatedJobsCount = 0,
         CancellationToken ct = default) =>
         hubContext.Clients
             .Group(profileId.ToString())
-            .SendAsync(CompletedEvent, profileId, totalNewJobs, ct);
+            .SendAsync(CompletedEvent, profileId, totalNewJobs, evaluatedJobsCount, ct);
 
     public Task NotifyErrorAsync(
         Guid profileId,

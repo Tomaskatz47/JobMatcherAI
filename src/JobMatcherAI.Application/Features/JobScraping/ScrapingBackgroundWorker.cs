@@ -52,6 +52,7 @@ public sealed class ScrapingBackgroundWorker(
 
             await using var scope = scopeFactory.CreateAsyncScope();
             var orchestrator = scope.ServiceProvider.GetRequiredService<IJobScrapingOrchestrator>();
+            var matchingService = scope.ServiceProvider.GetRequiredService<IJobMatchingService>();
             var dbContext = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
             var startedAt = DateTime.UtcNow;
@@ -65,15 +66,29 @@ public sealed class ScrapingBackgroundWorker(
                 .AsNoTracking()
                 .CountAsync(j => j.ScrapedAt >= startedAt, stoppingToken);
 
+            await notifier.NotifyProgressAsync(
+                request.CandidateProfileId,
+                "IA Judge",
+                "Calculando similitud vectorial y evaluando mejores vacantes con IA...",
+                0,
+                stoppingToken);
+
+            var evaluatedCount = await matchingService.EvaluatePendingJobsAsync(
+                request.CandidateProfileId,
+                topN: 20,
+                stoppingToken);
+
             await notifier.NotifyCompletedAsync(
                 request.CandidateProfileId,
                 totalNewJobs,
+                evaluatedCount,
                 stoppingToken);
 
             logger.LogInformation(
-                "Scraping finalizado para perfil {ProfileId}. Vacantes nuevas persistidas: {TotalNewJobs}.",
+                "Scraping y evaluación finalizados para perfil {ProfileId}. Vacantes nuevas: {TotalNewJobs}. Evaluadas con IA: {EvaluatedCount}.",
                 request.CandidateProfileId,
-                totalNewJobs);
+                totalNewJobs,
+                evaluatedCount);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {

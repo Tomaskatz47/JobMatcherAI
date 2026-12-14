@@ -5,10 +5,33 @@
 
 <PageTitle>Matches y Postulaciones · JobMatcherAI</PageTitle>
 
-<div class="page-header">
-    <h1>Matches y Postulaciones</h1>
-    <p>Vacantes rankeadas por compatibilidad con tu perfil. Revisa, postula o descarta.</p>
+<div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+        <h1>Matches y Postulaciones</h1>
+        <p>Vacantes rankeadas por compatibilidad con tu perfil. Revisa, postula o descarta.</p>
+    </div>
+    <button type="button" class="btn btn-primary"
+            disabled="@(isEvaluating || isLoading || ActiveProfile.ProfileId is null)"
+            @onclick="EvaluatePendingAsync">
+        @if (isEvaluating)
+        {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            <span>Evaluando con IA...</span>
+        }
+        else
+        {
+            <span>✨ Evaluar vacantes pendientes</span>
+        }
+    </button>
 </div>
+
+@if (infoMessage is not null)
+{
+    <div class="alert alert-info d-flex justify-content-between align-items-start" role="status">
+        <span>@infoMessage</span>
+        <button type="button" class="btn-close" aria-label="Cerrar" @onclick="() => infoMessage = null"></button>
+    </div>
+}
 
 <div class="card section-card mb-4">
     <div class="card-body">
@@ -89,7 +112,9 @@ else
     private string sortBy = "score";
     private int minScore;
     private bool isLoading = true;
+    private bool isEvaluating;
     private string? errorMessage;
+    private string? infoMessage;
 
     protected override async Task OnInitializedAsync()
     {
@@ -101,6 +126,39 @@ else
     {
         await ActiveProfile.RefreshAsync();
         await LoadAsync();
+    }
+
+    private async Task EvaluatePendingAsync()
+    {
+        if (ActiveProfile.ProfileId is not { } profileId)
+        {
+            return;
+        }
+
+        isEvaluating = true;
+        errorMessage = null;
+        infoMessage = null;
+
+        try
+        {
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var matchingService = scope.ServiceProvider.GetRequiredService<IJobMatchingService>();
+            var evaluatedCount = await matchingService.EvaluatePendingJobsAsync(profileId, topN: 20);
+
+            infoMessage = evaluatedCount > 0
+                ? $"Se evaluaron {evaluatedCount} vacante(s) pendiente(s) con IA."
+                : "No había vacantes pendientes con embedding para evaluar.";
+
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"No se pudieron evaluar las vacantes pendientes: {ex.Message}";
+        }
+        finally
+        {
+            isEvaluating = false;
+        }
     }
 
     private async Task LoadAsync()

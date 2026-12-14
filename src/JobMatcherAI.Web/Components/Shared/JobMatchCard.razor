@@ -1,7 +1,16 @@
 <div class="card job-card mb-3 status-@Item.Status.ToString().ToLowerInvariant()">
     <div class="card-body">
         <div class="d-flex gap-3 align-items-start">
-            <span class="badge @ScoreClass score-badge" title="Compatibilidad calculada por IA">@ScoreText</span>
+            <div class="d-flex flex-column align-items-center flex-shrink-0">
+                <span class="badge @ScoreClass score-badge" title="Compatibilidad calculada por IA">@ScoreText</span>
+                @if (Item.CosineSimilarity is { } similarity)
+                {
+                    <span class="badge text-bg-light border text-muted mt-1" style="font-size: 0.7rem;"
+                          title="Similitud vectorial por coseno (pgvector)">
+                        Similitud semántica: @($"{similarity * 100:0}%")
+                    </span>
+                }
+            </div>
 
             <div class="flex-grow-1 min-w-0">
                 <div class="d-flex flex-wrap justify-content-between gap-2">
