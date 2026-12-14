@@ -123,6 +123,59 @@ else
         </div>
     </details>
 
+    <div class="card section-card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>⏰ Búsqueda Automática Periódica</span>
+            <span class="badge @(autoSearchEnabled ? "text-bg-success" : "text-bg-secondary")">
+                @(autoSearchEnabled ? "Activa" : "Inactiva")
+            </span>
+        </div>
+        <div class="card-body">
+            <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" role="switch" id="autoSearchSwitch"
+                       @bind="autoSearchEnabled" />
+                <label class="form-check-label fw-medium" for="autoSearchSwitch">
+                    Ejecutar scraping y evaluación IA automáticamente en segundo plano
+                </label>
+            </div>
+
+            <div class="row g-3 align-items-start">
+                <div class="col-md-4">
+                    <label class="form-label small text-muted mb-1" for="autoIntervalSelect">Frecuencia</label>
+                    <select id="autoIntervalSelect" class="form-select form-select-sm"
+                            disabled="@(!autoSearchEnabled)" @bind="autoSearchIntervalHours">
+                        <option value="12">Cada 12 horas</option>
+                        <option value="24">Cada 24 horas</option>
+                        <option value="48">Cada 48 horas</option>
+                    </select>
+                </div>
+
+                <div class="col-md-8">
+                    <label class="form-label small text-muted mb-1">Portales preferidos</label>
+                    <div class="d-flex flex-wrap gap-3">
+                        @foreach (var portal in AutoPortalOptions)
+                        {
+                            var isChecked = preferredPortals.Contains(portal.Source);
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="auto-portal-@portal.Source"
+                                       checked="@isChecked"
+                                       disabled="@(!autoSearchEnabled || !portal.Supported)"
+                                       @onchange="e => TogglePreferredPortal(portal.Source, (bool)(e.Value ?? false))" />
+                                <label class="form-check-label small" for="auto-portal-@portal.Source">
+                                    @portal.Label @(portal.Supported ? string.Empty : "(Próximamente)")
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-muted small mt-3">
+                Última ejecución automática: <strong>@LastAutoSearchText</strong>
+            </div>
+        </div>
+    </div>
+
     <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-primary" disabled="@isSaving" @onclick="SaveAsync">
             @if (isSaving)
@@ -138,9 +191,23 @@ else
 @code {
     private const long MaxFileSizeBytes = 10 * 1024 * 1024;
 
+    private sealed record AutoPortalOption(PortalSource Source, string Label, bool Supported);
+
+    private static readonly AutoPortalOption[] AutoPortalOptions =
+    [
+        new(PortalSource.GetOnBoard, "GetOnBoard", true),
+        new(PortalSource.Bumeran, "Bumeran", true),
+        new(PortalSource.LinkedIn, "LinkedIn", false),
+        new(PortalSource.Indeed, "Indeed", false),
+        new(PortalSource.ZonaJobs, "ZonaJobs", false)
+    ];
+
     private CandidateProfile? profile;
     private readonly List<string> skills = [];
     private readonly List<string> queries = [];
+    private readonly HashSet<PortalSource> preferredPortals = [PortalSource.GetOnBoard, PortalSource.Bumeran];
+    private bool autoSearchEnabled;
+    private int autoSearchIntervalHours = 24;
     private string newSkill = string.Empty;
     private string newQuery = string.Empty;
     private bool isAnalyzing;
@@ -150,6 +217,11 @@ else
 
     private string ExperienceText =>
         profile?.TotalYearsExperience is { } years ? $"{years:0.#} años" : "No especificada";
+
+    private string LastAutoSearchText =>
+        profile?.LastAutoSearchAt is { } dt
+            ? dt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+            : "Nunca ejecutada aún";
 
     protected override async Task OnInitializedAsync()
     {
@@ -169,10 +241,28 @@ else
 
         skills.Clear();
         queries.Clear();
+        preferredPortals.Clear();
         if (profile is not null)
         {
             skills.AddRange(profile.HardSkills);
             queries.AddRange(profile.SearchQueries);
+            autoSearchEnabled = profile.AutoSearchEnabled;
+            autoSearchIntervalHours = profile.AutoSearchIntervalHours is 12 or 24 or 48
+                ? profile.AutoSearchIntervalHours
+                : 24;
+
+            if (profile.PreferredPortals.Count > 0)
+            {
+                foreach (var portal in profile.PreferredPortals)
+                {
+                    preferredPortals.Add(portal);
+                }
+            }
+            else
+            {
+                preferredPortals.Add(PortalSource.GetOnBoard);
+                preferredPortals.Add(PortalSource.Bumeran);
+            }
         }
     }
 
@@ -249,8 +339,13 @@ else
             var entity = await db.CandidateProfiles.FirstAsync(p => p.Id == profile.Id);
             entity.HardSkills = cleanSkills;
             entity.SearchQueries = cleanQueries;
+            entity.AutoSearchEnabled = autoSearchEnabled;
+            entity.AutoSearchIntervalHours = autoSearchIntervalHours;
+            entity.PreferredPortals = preferredPortals.ToList();
             entity.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
+
+            profile = entity;
 
             skills.Clear();
             skills.AddRange(cleanSkills);
@@ -267,6 +362,18 @@ else
         finally
         {
             isSaving = false;
+        }
+    }
+
+    private void TogglePreferredPortal(PortalSource source, bool isChecked)
+    {
+        if (isChecked)
+        {
+            preferredPortals.Add(source);
+        }
+        else
+        {
+            preferredPortals.Remove(source);
         }
     }
 

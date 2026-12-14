@@ -1,6 +1,7 @@
 using JobMatcherAI.Application;
 using JobMatcherAI.Application.Features.JobScraping;
 using JobMatcherAI.Infrastructure;
+using JobMatcherAI.Infrastructure.BackgroundJobs;
 using JobMatcherAI.Infrastructure.Telemetry;
 using JobMatcherAI.Web.Components;
 using JobMatcherAI.Web.Hubs;
@@ -58,6 +59,7 @@ builder.Services.AddOpenTelemetry()
         }
     });
 builder.Services.AddSignalR();
+builder.Services.AddHostedService<ScheduledJobSearchService>();
 builder.Services.AddScoped<ActiveProfileState>();
 builder.Services.AddSingleton<IScrapingProgressNotifier, SignalRScrapingProgressNotifier>();
 builder.Services.AddRazorComponents()
