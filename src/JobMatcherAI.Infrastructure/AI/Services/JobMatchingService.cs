@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using JobMatcherAI.Application.Common.Interfaces;
 using JobMatcherAI.Domain.Entities;
+using JobMatcherAI.Infrastructure.Telemetry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Pgvector;
@@ -24,6 +26,10 @@ public sealed class JobMatchingService(
         {
             return 0;
         }
+
+        using var activity = JobMatcherDiagnostics.PipelineActivitySource.StartActivity("EvaluatePendingJobs");
+        activity?.SetTag("candidate_profile_id", candidateProfileId);
+        activity?.SetTag("top_n", topN);
 
         var profile = await dbContext.CandidateProfiles
             .FirstOrDefaultAsync(p => p.Id == candidateProfileId, ct)
@@ -54,6 +60,8 @@ public sealed class JobMatchingService(
             })
             .ToListAsync(ct);
 
+        activity?.SetTag("candidates.found", candidates.Count);
+
         if (candidates.Count == 0)
         {
             logger.LogInformation(
@@ -72,6 +80,11 @@ public sealed class JobMatchingService(
             {
                 var evaluationDto = await evaluatorAgent.EvaluateFitAsync(profile, item.Job, ct);
                 var similarity = Math.Clamp(1.0 - item.Distance, 0.0, 1.0);
+                var fitScore = Math.Clamp(evaluationDto.FitScore, 0, 100);
+
+                JobMatcherDiagnostics.JobsEvaluatedHistogram.Record(
+                    fitScore,
+                    new KeyValuePair<string, object?>("portal", item.Job.Source.ToString()));
 
                 evaluatedResults.Add(new JobMatchEvaluation
                 {
@@ -79,7 +92,7 @@ public sealed class JobMatchingService(
                     CandidateProfileId = candidateProfileId,
                     JobPostingId = item.Job.Id,
                     CosineSimilarity = similarity,
-                    AiFitScore = Math.Clamp(evaluationDto.FitScore, 0, 100),
+                    AiFitScore = fitScore,
                     MatchedSkills = evaluationDto.MatchedSkills,
                     MissingGaps = evaluationDto.MissingGaps,
                     FitRationale = evaluationDto.FitRationale,
@@ -114,6 +127,8 @@ public sealed class JobMatchingService(
 
         dbContext.JobMatchEvaluations.AddRange(evaluatedResults);
         await dbContext.SaveChangesAsync(ct);
+
+        activity?.SetTag("evaluated.count", evaluatedResults.Count);
 
         logger.LogInformation(
             "Evaluación completada para perfil '{ProfileId}': {Count} vacantes evaluadas.",

@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "F1mZfXIMVXA=",
+  "dgSpecHash": "0t32bd96Tcw=",
   "success": true,
   "projectFilePath": "D:\\Code\\JobMatcherAI\\src\\JobMatcherAI.Web\\JobMatcherAI.Web.csproj",
   "expectedPackageFiles": [
@@ -57,6 +57,14 @@
     "C:\\Users\\tomyk\\.nuget\\packages\\npgsql\\10.0.4\\npgsql.10.0.4.nupkg.sha512",
     "C:\\Users\\tomyk\\.nuget\\packages\\npgsql.entityframeworkcore.postgresql\\10.0.4\\npgsql.entityframeworkcore.postgresql.10.0.4.nupkg.sha512",
     "C:\\Users\\tomyk\\.nuget\\packages\\openai\\2.15.0\\openai.2.15.0.nupkg.sha512",
+    "C:\\Users\\tomyk\\.nuget\\packages\\opentelemetry\\1.21.0\\opentelemetry.1.21.0.nupkg.sha512",
+    "C:\\Users\\tomyk\\.nuget\\packages\\opentelemetry.api\\1.21.0\\opentelemetry.api.1.21.0.nupkg.sha512",
+    "C:\\Users\\tomyk\\.nuget\\packages\\opentelemetry.api.providerbuilderextensions\\1.21.0\\opentelemetry.api.providerbuilderextensions.1.21.0.nupkg.sha512",
+    "C:\\Users\\tomyk\\.nuget\\packages\\opentelemetry.exporter.console\\1.21.0\\opentelemetry.exporter.console.1.21.0.nupkg.sha512",
+    "C:\\Users\\tomyk\\.nuget\\packages\\opentelemetry.exporter.opentelemetryprotocol\\1.21.0\\opentelemetry.exporter.opentelemetryprotocol.1.21.0.nupkg.sha512",
+    "C:\\Users\\tomyk\\.nuget\\packages\\opentelemetry.extensions.hosting\\1.21.0\\opentelemetry.extensions.hosting.1.21.0.nupkg.sha512",
+    "C:\\Users\\tomyk\\.nuget\\packages\\opentelemetry.instrumentation.aspnetcore\\1.21.0\\opentelemetry.instrumentation.aspnetcore.1.21.0.nupkg.sha512",
+    "C:\\Users\\tomyk\\.nuget\\packages\\opentelemetry.instrumentation.http\\1.21.0\\opentelemetry.instrumentation.http.1.21.0.nupkg.sha512",
     "C:\\Users\\tomyk\\.nuget\\packages\\pgvector\\0.3.2\\pgvector.0.3.2.nupkg.sha512",
     "C:\\Users\\tomyk\\.nuget\\packages\\pgvector.entityframeworkcore\\0.3.0\\pgvector.entityframeworkcore.0.3.0.nupkg.sha512",
     "C:\\Users\\tomyk\\.nuget\\packages\\polly.core\\8.7.0\\polly.core.8.7.0.nupkg.sha512",

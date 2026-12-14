@@ -1,0 +1,170 @@
+{
+  "profiles": [
+    {
+      "id": "profile-a",
+      "label": "Analista Funcional & Backend .NET Semi-Senior",
+      "rawCvText": "TOMÁS MENDOZA\nBuenos Aires, Argentina | tomas.mendoza@email.com | Español (Nativo), Inglés (B2)\n\nRESUMEN PROFESIONAL\nAnalista Funcional y Desarrollador Backend .NET con 4 años de experiencia en diseño de procesos de negocio, implementación de sistemas ERP y construcción de APIs REST escalables.\n\nEXPERIENCIA LABORAL\n1. Analista Funcional & Desarrollador Backend .NET — FinTech Sur S.A. (Marzo 2023 – Actualidad)\n- Relevamiento de requerimientos, modelado de flujos de negocio con BPMN 2.0 y redacción de historias de usuario.\n- Desarrollo de servicios backend en C# y ASP.NET Core (.NET 8) exponiendo APIs REST.\n- Diseño de consultas complejas, procedimientos almacenados y optimización en PostgreSQL y SQL Server.\n- Contenerización de microservicios con Docker y pruebas de integración con xUnit.\n\n2. Desarrollador .NET Junior — Soluciones ERP Latam (Enero 2021 – Febrero 2023)\n- Mantenimiento y evolución de módulos de facturación y stock en sistemas ERP con C#, .NET y SQL Server.\n- Integración con servicios REST API externos y control de versiones con Git.\n\nEDUCACIÓN\nLicenciatura en Sistemas de Información — Universidad de Buenos Aires (En curso, 85% aprobado).\n\nTECNOLOGÍAS\nC#, .NET, ASP.NET Core, REST API, SQL, PostgreSQL, SQL Server, BPMN, Docker, Git, xUnit.",
+      "expectedPrimaryRoles": [
+        "Analista Funcional",
+        "Desarrollador Backend .NET"
+      ],
+      "expectedSeniority": "Semi-Senior",
+      "expectedTotalYearsMin": 3.5,
+      "expectedTotalYearsMax": 5.5,
+      "expectedKeySkills": [
+        "C#",
+        ".NET",
+        "ASP.NET Core",
+        "SQL",
+        "PostgreSQL",
+        "BPMN",
+        "REST API",
+        "Docker"
+      ],
+      "forbiddenHallucinatedSkills": [
+        "Kubernetes",
+        "Python",
+        "React",
+        "Angular",
+        "Java",
+        "AWS",
+        "Kafka",
+        "GraphQL"
+      ]
+    },
+    {
+      "id": "profile-b",
+      "label": "Desarrollador Frontend React / TypeScript Junior",
+      "rawCvText": "SOFÍA HERRERA\nCórdoba, Argentina | sofia.herrera@email.com | Español (Nativo), Inglés (B1)\n\nPERFIL\nDesarrolladora Frontend Junior enfocada en la creación de interfaces web responsivas y accesibles con React y TypeScript.\n\nEXPERIENCIA\nDesarrolladora Frontend Junior — Estudio Pixel Web (Noviembre 2024 – Actualidad)\n- Desarrollo de componentes reutilizables en React 18 con TypeScript, HTML5 y CSS3.\n- Consumo de APIs REST mediante fetch/Axios y manejo de estado con React Hooks.\n- Maquetado fiel a diseños de Figma y trabajo colaborativo con Git y GitHub.\n\nPROYECTOS ACADÉMICOS\n- Dashboard de tareas en React, TypeScript y Vite con pruebas básicas en Vitest.\n\nHABILIDADES\nReact, TypeScript, JavaScript, HTML, CSS, Git, Figma, Vite.",
+      "expectedPrimaryRoles": [
+        "Desarrolladora Frontend",
+        "Frontend Developer"
+      ],
+      "expectedSeniority": "Junior",
+      "expectedTotalYearsMin": 0.5,
+      "expectedTotalYearsMax": 2.0,
+      "expectedKeySkills": [
+        "React",
+        "TypeScript",
+        "JavaScript",
+        "HTML",
+        "CSS",
+        "Git"
+      ],
+      "forbiddenHallucinatedSkills": [
+        "C#",
+        ".NET",
+        "PostgreSQL",
+        "Kubernetes",
+        "Docker",
+        "Java",
+        "Python",
+        "AWS"
+      ]
+    }
+  ],
+  "evaluationPairs": [
+    {
+      "id": "pair-high-1",
+      "tier": "High",
+      "profileId": "profile-a",
+      "minExpectedScore": 80,
+      "maxExpectedScore": 100,
+      "expectedMatchedSkills": [ "C#", ".NET", "SQL", "BPMN", "REST API" ],
+      "expectedMissingGaps": [],
+      "job": {
+        "title": "Analista Funcional / Desarrollador .NET Semi-Senior (ERP)",
+        "company": "NubeERP Argentina",
+        "location": "Buenos Aires, Argentina",
+        "modality": "Híbrido",
+        "source": "Bumeran",
+        "description": "Buscamos un Analista Funcional con sólidos conocimientos técnicos en .NET (C#) para sumarse a nuestro equipo de evolución de ERP.\nResponsabilidades:\n- Relevamiento funcional, modelado de procesos con BPMN y especificación de requerimientos.\n- Desarrollo y mantenimiento de APIs REST en ASP.NET Core y C#.\n- Optimización de consultas SQL en PostgreSQL y SQL Server.\nRequisitos:\n- 3+ años de experiencia en roles híbridos de análisis funcional y desarrollo .NET.\n- Experiencia previa en sistemas ERP y consumo/diseño de REST API.\n- Deseable: Docker e inglés intermedio."
+      }
+    },
+    {
+      "id": "pair-high-2",
+      "tier": "High",
+      "profileId": "profile-a",
+      "minExpectedScore": 80,
+      "maxExpectedScore": 100,
+      "expectedMatchedSkills": [ "C#", "ASP.NET Core", "PostgreSQL", "Docker", "REST API" ],
+      "expectedMissingGaps": [],
+      "job": {
+        "title": "Desarrollador Backend .NET Semi-Senior (Fintech)",
+        "company": "PagoÁgil Latam",
+        "location": "Remoto (Argentina)",
+        "modality": "Remoto",
+        "source": "GetOnBoard",
+        "description": "Sumate al equipo core de pagos de PagoÁgil.\nQué harás:\n- Diseñar y construir APIs REST de alta disponibilidad en C# y ASP.NET Core.\n- Trabajar junto a producto en la definición técnica y funcional de nuevos flujos financieros.\n- Administrar esquemas y queries en PostgreSQL y empaquetar servicios con Docker.\nRequisitos:\n- 3 a 5 años de experiencia comprobable con C#, .NET, REST API y bases de datos SQL/PostgreSQL.\n- Experiencia en industria Fintech y pruebas automatizadas con xUnit.\n- Nivel de inglés B1/B2."
+      }
+    },
+    {
+      "id": "pair-mid-1",
+      "tier": "Medium",
+      "profileId": "profile-a",
+      "minExpectedScore": 50,
+      "maxExpectedScore": 74,
+      "expectedMatchedSkills": [ "SQL", "PostgreSQL", "BPMN" ],
+      "expectedMissingGaps": [ "Power BI", "Python" ],
+      "job": {
+        "title": "Analista de Datos SQL & Funcional ERP",
+        "company": "RetailMetrics S.A.",
+        "location": "Buenos Aires, Argentina",
+        "modality": "Híbrido",
+        "source": "LinkedIn",
+        "description": "Buscamos Analista de Datos SQL & Funcional Semi-Senior para explotar datos transaccionales de nuestro ERP.\nRequisitos:\n- Dominio sólido de SQL (PostgreSQL / SQL Server) y optimización de consultas.\n- Experiencia en análisis funcional, procesos ERP y modelado BPMN.\n- Construcción de tableros e indicadores en Power BI (DAX) — excluyente.\n- Deseable: automatización de reportes con Python."
+      }
+    },
+    {
+      "id": "pair-mid-2",
+      "tier": "Medium",
+      "profileId": "profile-a",
+      "minExpectedScore": 50,
+      "maxExpectedScore": 74,
+      "expectedMatchedSkills": [ "REST API", "PostgreSQL", "Docker" ],
+      "expectedMissingGaps": [ "Java", "Spring Boot" ],
+      "job": {
+        "title": "Desarrollador Backend Java / Spring Boot Semi-Senior",
+        "company": "Banco Digital Andino",
+        "location": "Remoto",
+        "modality": "Remoto",
+        "source": "GetOnBoard",
+        "description": "Buscamos Backend Engineer Semi-Senior para microservicios financieros.\nStack principal:\n- Java 17 y Spring Boot (excluyente al menos 3 años).\n- Diseño de APIs REST y persistencia en PostgreSQL.\n- Contenedores con Docker y metodologías ágiles en Fintech.\nSi vienes de otro stack orientado a objetos y cumples con el dominio Fintech y bases de datos relacionales, te invitamos a postular."
+      }
+    },
+    {
+      "id": "pair-low-1",
+      "tier": "Low",
+      "profileId": "profile-a",
+      "minExpectedScore": 0,
+      "maxExpectedScore": 35,
+      "expectedMatchedSkills": [],
+      "expectedMissingGaps": [ "React", "TypeScript", "Next.js" ],
+      "job": {
+        "title": "Desarrollador Frontend React & Next.js Junior",
+        "company": "Agencia Creativa UX",
+        "location": "Buenos Aires, Argentina",
+        "modality": "Presencial",
+        "source": "Bumeran",
+        "description": "Buscamos Frontend Developer Junior apasionado por interfaces pixel-perfect.\nRequisitos:\n- Experiencia sólida en React, TypeScript y Next.js (App Router).\n- Maquetado avanzado con Tailwind CSS y diseño responsivo desde Figma.\n- Animaciones web y optimización Core Web Vitals."
+      }
+    },
+    {
+      "id": "pair-low-2",
+      "tier": "Low",
+      "profileId": "profile-b",
+      "minExpectedScore": 0,
+      "maxExpectedScore": 35,
+      "expectedMatchedSkills": [],
+      "expectedMissingGaps": [ "C#", ".NET", "Kubernetes", "Azure" ],
+      "job": {
+        "title": "Arquitecto de Software .NET Senior (Cloud & Microservicios)",
+        "company": "GlobalBank Tech",
+        "location": "Remoto",
+        "modality": "Remoto",
+        "source": "LinkedIn",
+        "description": "Buscamos Arquitecto .NET Senior para liderar la plataforma core bancaria.\nRequisitos excluyentes:\n- Más de 8 años de experiencia con C#, .NET y arquitecturas distribuidas.\n- Experiencia profunda en Kubernetes, Azure, Kafka, Terraform y SQL Server de alto volumen.\n- Liderazgo técnico de múltiples squads e inglés C1 fluido."
+      }
+    }
+  ]
+}

@@ -642,3 +642,11 @@ D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\verify\JobMatcherAI.Infrastructure
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\verify\JobMatcherAI.Application.pdb
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\verify\JobMatcherAI.Infrastructure.pdb
 D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\verify\JobMatcherAI.Domain.pdb
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\OpenTelemetry.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\OpenTelemetry.Api.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\OpenTelemetry.Api.ProviderBuilderExtensions.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\OpenTelemetry.Exporter.Console.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\OpenTelemetry.Exporter.OpenTelemetryProtocol.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\OpenTelemetry.Extensions.Hosting.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\OpenTelemetry.Instrumentation.AspNetCore.dll
+D:\Code\JobMatcherAI\src\JobMatcherAI.Web\bin\Debug\net10.0\OpenTelemetry.Instrumentation.Http.dll

@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using JobMatcherAI.Application.Common.Interfaces;
 using JobMatcherAI.Application.Features.JobScraping;
 using JobMatcherAI.Domain.Entities;
 using JobMatcherAI.Domain.Enums;
 using JobMatcherAI.Infrastructure.Scraping.Common;
+using JobMatcherAI.Infrastructure.Telemetry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -87,12 +89,16 @@ public sealed class JobScrapingOrchestrator(
 
         foreach (var (hash, entry) in candidatesByHash)
         {
+            var dto = entry.Dto;
             if (existingHashes.Contains(hash))
             {
+                JobMatcherDiagnostics.JobsScrapedCounter.Add(
+                    1,
+                    new KeyValuePair<string, object?>("portal", dto.Source.ToString()),
+                    new KeyValuePair<string, object?>("status", "duplicate"));
                 continue;
             }
 
-            var dto = entry.Dto;
             newPostings.Add(new JobPosting
             {
                 Id = Guid.NewGuid(),
@@ -130,6 +136,14 @@ public sealed class JobScrapingOrchestrator(
 
         dbContext.JobPostings.AddRange(newPostings);
         await dbContext.SaveChangesAsync(ct);
+
+        foreach (var posting in newPostings)
+        {
+            JobMatcherDiagnostics.JobsScrapedCounter.Add(
+                1,
+                new KeyValuePair<string, object?>("portal", posting.Source.ToString()),
+                new KeyValuePair<string, object?>("status", "new"));
+        }
 
         await progressNotifier.NotifyProgressAsync(
             candidateProfileId,
@@ -194,6 +208,9 @@ public sealed class JobScrapingOrchestrator(
         CancellationToken ct)
     {
         var portalName = scraper.Source.ToString();
+        using var activity = JobMatcherDiagnostics.PipelineActivitySource.StartActivity($"Scrape.{portalName}");
+        activity?.SetTag("portal", portalName);
+        activity?.SetTag("queries.count", searchQueries.Count);
 
         try
         {
@@ -208,6 +225,8 @@ public sealed class JobScrapingOrchestrator(
                 token => scraper.ScrapeAsync(searchQueries, maxResultsPerQuery: 15, token),
                 ct);
 
+            activity?.SetTag("jobs.extracted", jobs.Count);
+
             await progressNotifier.NotifyProgressAsync(
                 candidateProfileId,
                 portalName,
@@ -219,10 +238,12 @@ public sealed class JobScrapingOrchestrator(
         }
         catch (OperationCanceledException)
         {
+            activity?.SetStatus(ActivityStatusCode.Error, "Cancelled");
             throw;
         }
         catch (Exception ex)
         {
+            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
             logger.LogError(
                 ex,
                 "Fallo al ejecutar el scraper del portal '{Portal}'. Se continúa con los demás portales.",

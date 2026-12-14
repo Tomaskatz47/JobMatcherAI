@@ -6,6 +6,7 @@ using JobMatcherAI.Infrastructure.Persistence;
 using JobMatcherAI.Infrastructure.Scraping;
 using JobMatcherAI.Infrastructure.Scraping.Common;
 using JobMatcherAI.Infrastructure.Scraping.Portals;
+using JobMatcherAI.Infrastructure.Telemetry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
@@ -73,7 +74,13 @@ public static class DependencyInjection
                 model = DefaultChatModel;
             }
 
-            return client.GetChatClient(model).AsIChatClient();
+            return client.GetChatClient(model)
+                .AsIChatClient()
+                .AsBuilder()
+                .UseOpenTelemetry(
+                    sourceName: JobMatcherDiagnostics.AiSourceName,
+                    configure: c => c.EnableSensitiveData = false)
+                .Build(sp);
         });
 
         services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(sp =>
@@ -85,7 +92,13 @@ public static class DependencyInjection
                 embeddingModel = DefaultEmbeddingModel;
             }
 
-            return client.GetEmbeddingClient(embeddingModel).AsIEmbeddingGenerator();
+            return client.GetEmbeddingClient(embeddingModel)
+                .AsIEmbeddingGenerator()
+                .AsBuilder()
+                .UseOpenTelemetry(
+                    sourceName: JobMatcherDiagnostics.AiSourceName,
+                    configure: c => c.EnableSensitiveData = false)
+                .Build(sp);
         });
 
         // Document & AI Services

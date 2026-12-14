@@ -1,0 +1,600 @@
+P1:
+    Actúa como un Arquitecto .NET Senior. Necesito inicializar una solución llamada `JobMatcherAI` siguiendo Clean Architecture + Vertical Slices.
+
+    Ejecuta los comandos de `dotnet CLI` en la terminal para crear la siguiente estructura exacta:
+
+    1. Solución: `JobMatcherAI.sln`
+    2. Proyectos en `src/`:
+    - `JobMatcherAI.Domain` (Class Library, .NET 9)
+    - `JobMatcherAI.Application` (Class Library, .NET 9) -> referencia a `Domain`
+    - `JobMatcherAI.Infrastructure` (Class Library, .NET 9) -> referencia a `Application`
+    - `JobMatcherAI.Web` (Blazor Web App con Interactive Server, .NET 9) -> referencia a `Application` e `Infrastructure`
+    3. Proyectos en `tests/`:
+    - `JobMatcherAI.UnitTests` (xUnit) -> referencia a `Domain` y `Application`
+    - `JobMatcherAI.Evals` (xUnit) -> referencia a `Application` e `Infrastructure`
+
+    4. Instala los siguientes paquetes NuGet:
+    - En `Application`: `Microsoft.Extensions.AI.Abstractions`, `FluentValidation`, `MediatR`
+    - En `Infrastructure`: `Npgsql.EntityFrameworkCore.PostgreSQL`, `Pgvector.EntityFrameworkCore`, `Microsoft.Extensions.AI`, `Microsoft.Extensions.AI.OpenAI`, `UglyToad.PdfPig`, `DocumentFormat.OpenXml`, `Microsoft.Playwright`, `AngleSharp`, `Microsoft.Extensions.Http.Resilience`
+    - En `Web`: `Microsoft.EntityFrameworkCore.Design`
+
+    5. Crea las carpetas vacías (con un `.gitkeep` si es necesario):
+    - `Domain/Entities`, `Domain/ValueObjects`, `Domain/Enums`
+    - `Application/Common/Interfaces`, `Application/Features/CvIngestion`, `Application/Features/JobScraping`, `Application/Features/JobMatching`, `Application/DTOs`
+    - `Infrastructure/AI/Prompts`, `Infrastructure/AI/Services`, `Infrastructure/Documents`, `Infrastructure/Scraping/Common`, `Infrastructure/Scraping/Portals`, `Infrastructure/Persistence/Configurations`
+
+    6. Crea un archivo `docker-compose.yml` en la raíz con un servicio `postgres` usando la imagen `pgvector/pgvector:pg17`, puerto `5432:5432`, base de datos `jobmatcher_db`, usuario `postgres`, password `postgres` y un volumen persistente.
+
+    Al finalizar, ejecuta `dotnet build` para verificar que todas las referencias compilan sin errores.
+
+Return:
+    La solución JobMatcherAI ha sido inicializada siguiendo Clean Architecture + Vertical Slices sobre .NET 10.0 (LTS) y compila limpia (0 Advertencias, 0 Errores).
+
+    Resumen de la Estructura Creada
+    Solución: JobMatcherAI.sln
+    Capas en src/:
+    JobMatcherAI.Domain.csproj (Entities, ValueObjects, Enums)
+    JobMatcherAI.Application.csproj -> referencia a Domain
+    Carpetas: Common/Interfaces, DTOs, Features/CvIngestion, Features/JobScraping, Features/JobMatching
+    Paquetes: Microsoft.Extensions.AI.Abstractions, FluentValidation, MediatR
+    JobMatcherAI.Infrastructure.csproj -> referencia a Application
+    Carpetas: AI/Prompts (con extract_cv_profile_v1.txt y extract_cv_user_v1.txt migrados), AI/Services, Documents, Scraping/Common, Scraping/Portals, Persistence/Configurations
+    Paquetes: Npgsql.EntityFrameworkCore.PostgreSQL (10.*), Pgvector.EntityFrameworkCore, Microsoft.Extensions.AI, Microsoft.Extensions.AI.OpenAI, UglyToad.PdfPig (1.7.0-custom-5), DocumentFormat.OpenXml, Microsoft.Playwright, AngleSharp, Microsoft.Extensions.Http.Resilience
+    JobMatcherAI.Web.csproj (Blazor Web App — Interactive Server) -> referencia a Application e Infrastructure
+    Paquetes: Microsoft.EntityFrameworkCore.Design (10.*)
+    Tests en tests/:
+    JobMatcherAI.UnitTests.csproj (xUnit) -> referencia a Domain y Application
+    JobMatcherAI.Evals.csproj (xUnit) -> referencia a Application e Infrastructure
+    Infraestructura Local:
+    docker-compose.yml configurado con pgvector/pgvector:pg17, puerto 5432:5432, base de datos jobmatcher_db, credenciales postgres/postgres, healthcheck y volumen persistente postgres_data.
+
+
+P2:
+    Ahora implementa la capa `JobMatcherAI.Domain` y los DTOs en `JobMatcherAI.Application`:
+
+    1. En `Domain/Enums`:
+    - `PortalSource.cs`: `LinkedIn`, `Bumeran`, `ZonaJobs`, `GetOnBoard`, `Indeed`, `Other`.
+    - `ApplicationStatus.cs`: `New`, `Reviewed`, `Applied`, `Discarded`.
+
+    2. En `Domain/Entities`:
+    - `CandidateProfile.cs`: `Id` (Guid), `FullName` (string?), `PrimaryRoles` (List<string>), `Seniority` (string), `TotalYearsExperience` (double?), `HardSkills` (List<string>), `DomainExperience` (List<string>), `Location` (string?), `Languages` (List<string>), `SearchQueries` (List<string>), `SemanticSummary` (string), `RawCvText` (string), `Embedding` (`Pgvector.Vector?`, dimensión 1536), `CreatedAt` (DateTime), `UpdatedAt` (DateTime). (Nota: si prefieres mantener Domain libre de `Pgvector`, usa `float[]?` en Domain y mapea la conversión a `Vector` en EF Core).
+    - `JobPosting.cs`: `Id` (Guid), `ExternalId` (string?), `ContentHash` (string - SHA256 único), `Source` (`PortalSource`), `Title` (string), `Company` (string), `Location` (string?), `Modality` (string?), `Description` (string), `Url` (string), `PublishedAt` (DateTime?), `ScrapedAt` (DateTime), `Embedding` (`float[]?`), `Status` (`ApplicationStatus`). Incluye método estático `ComputeHash(string company, string title, string? location)` usando `System.Security.Cryptography.SHA256`.
+    - `JobMatchEvaluation.cs`: `Id` (Guid), `CandidateProfileId` (Guid), `JobPostingId` (Guid), `CosineSimilarity` (double), `AiFitScore` (int, 0-100), `MatchedSkills` (List<string>), `MissingGaps` (List<string>), `FitRationale` (string), `CvTailoringTip` (string), `EvaluatedAt` (DateTime). Incluye propiedades de navegación.
+
+    3. En `Application/DTOs`:
+    - `ExtractedProfileDto.cs`: record con propiedades equivalentes al perfil y atributos `[System.ComponentModel.Description("...")]` detallados en español para guiar el JSON Schema de Structured Outputs.
+    - `JobEvaluationDto.cs`: record con `FitScore` (int), `MatchedSkills` (List<string>), `MissingGaps` (List<string>), `FitRationale` (string) y `CvTailoringTip` (string), también con atributos `[Description]`.
+
+    Verifica que `dotnet build` pase sin advertencias ni errores.
+
+Return:
+    La capa Domain y los DTOs de Application están implementados y dotnet build compila limpio con 0 advertencias y 0 errores.
+
+    Archivos Implementados
+
+    JobMatcherAI.Domain (100% libre de dependencias externas)
+
+    Enums:
+    PortalSource.cs: LinkedIn, Bumeran, ZonaJobs, GetOnBoard, Indeed, Other.
+    ApplicationStatus.cs: New, Reviewed, Applied, Discarded.
+    Entities:
+    CandidateProfile.cs: perfil completo del candidato con Embedding como float[]? (para mapear a Pgvector.Vector(1536) en EF Core) y colección de navegación MatchEvaluations.
+    JobPosting.cs: entidad de vacante con ContentHash, Embedding (float[]?), estado ApplicationStatus.New por defecto y método determinístico ComputeHash (SHA256 sobre company|title|location normalizados).
+    JobMatchEvaluation.cs: evaluación de compatibilidad (CosineSimilarity, AiFitScore, MatchedSkills, MissingGaps, FitRationale, CvTailoringTip) y propiedades de navegación hacia CandidateProfile y JobPosting.
+
+    JobMatcherAI.Application/DTOs (Structured Outputs)
+
+    ExtractedProfileDto.cs: sealed record alineado con las reglas de extract_cv_profile_v1.txt y decorado con [Description("...")] detallados en español para generación de JSON Schema.
+    JobEvaluationDto.cs: sealed record con rúbrica de FitScore (0–100), habilidades coincidentes, brechas, justificación y consejo de adaptación de CV decorados con [Description("...")].
+
+P3:
+Implementa la capa de persistencia en `JobMatcherAI.Infrastructure/Persistence`:
+
+1. Crea la interfaz `IApplicationDbContext` en `Application/Common/Interfaces` exponiendo los `DbSet<>` de `CandidateProfiles`, `JobPostings` y `JobMatchEvaluations`, más `SaveChangesAsync(CancellationToken)`.
+
+2. Crea `AppDbContext.cs` en `Infrastructure/Persistence` heredando de `DbContext` e implementando `IApplicationDbContext`:
+   - En `OnModelCreating`, habilita la extensión `modelBuilder.HasPostgresExtension("vector");` y aplica las configuraciones del ensamblado.
+
+3. Crea las clases `IEntityTypeConfiguration<T>` en `Infrastructure/Persistence/Configurations`:
+   - `CandidateProfileConfiguration`: mapea las listas de strings (`PrimaryRoles`, `HardSkills`, etc.) como columnas `jsonb` o `text[]` nativas de PostgreSQL, y convierte `float[]? Embedding` a columna `vector(1536)` usando `ValueConverter` hacia `Pgvector.Vector`.
+   - `JobPostingConfiguration`: índice único en `ContentHash`, `Url` máximo 1000 caracteres, `Embedding` convertido a `vector(1536)` y un índice vectorial HNSW (`HasMethod("hnsw").HasOperators("vector_cosine_ops")`).
+   - `JobMatchEvaluationConfiguration`: índice único compuesto `(CandidateProfileId, JobPostingId)` y relación en cascada.
+
+4. En `Infrastructure/DependencyInjection.cs`, crea el método de extensión `AddInfrastructure(this IServiceCollection services, IConfiguration configuration)` registrando `AppDbContext` con `UseNpgsql(..., o => o.UseVector())` y vinculando `IApplicationDbContext`.
+
+5. Configura la `ConnectionStrings:DefaultConnection` en `JobMatcherAI.Web/appsettings.Development.json` apuntando al PostgreSQL del `docker-compose.yml` y registra `AddInfrastructure` en `Program.cs`.
+
+6. Levanta el contenedor con `docker compose up -d`, espera a que PostgreSQL esté listo y ejecuta `dotnet ef migrations add InitialCreate --project src/JobMatcherAI.Infrastructure --startup-project src/JobMatcherAI.Web` y `dotnet ef database update` para aplicar la migración.
+
+Return: 
+Implementa la capa de persistencia en `JobMatcherAI.Infrastructure/Persistence`:
+
+1. Crea la interfaz `IApplicationDbContext` en `Application/Common/Interfaces` exponiendo los `DbSet<>` de `CandidateProfiles`, `JobPostings` y `JobMatchEvaluations`, más `SaveChangesAsync(CancellationToken)`.
+
+2. Crea `AppDbContext.cs` en `Infrastructure/Persistence` heredando de `DbContext` e implementando `IApplicationDbContext`:
+   - En `OnModelCreating`, habilita la extensión `modelBuilder.HasPostgresExtension("vector");` y aplica las configuraciones del ensamblado.
+
+3. Crea las clases `IEntityTypeConfiguration<T>` en `Infrastructure/Persistence/Configurations`:
+   - `CandidateProfileConfiguration`: mapea las listas de strings (`PrimaryRoles`, `HardSkills`, etc.) como columnas `jsonb` o `text[]` nativas de PostgreSQL, y convierte `float[]? Embedding` a columna `vector(1536)` usando `ValueConverter` hacia `Pgvector.Vector`.
+   - `JobPostingConfiguration`: índice único en `ContentHash`, `Url` máximo 1000 caracteres, `Embedding` convertido a `vector(1536)` y un índice vectorial HNSW (`HasMethod("hnsw").HasOperators("vector_cosine_ops")`).
+   - `JobMatchEvaluationConfiguration`: índice único compuesto `(CandidateProfileId, JobPostingId)` y relación en cascada.
+
+4. En `Infrastructure/DependencyInjection.cs`, crea el método de extensión `AddInfrastructure(this IServiceCollection services, IConfiguration configuration)` registrando `AppDbContext` con `UseNpgsql(..., o => o.UseVector())` y vinculando `IApplicationDbContext`.
+
+5. Configura la `ConnectionStrings:DefaultConnection` en `JobMatcherAI.Web/appsettings.Development.json` apuntando al PostgreSQL del `docker-compose.yml` y registra `AddInfrastructure` en `Program.cs`.
+
+6. Levanta el contenedor con `docker compose up -d`, espera a que PostgreSQL esté listo y ejecuta `dotnet ef migrations add InitialCreate --project src/JobMatcherAI.Infrastructure --startup-project src/JobMatcherAI.Web` y `dotnet ef database update` para aplicar la migración.
+
+P4:
+Implementa la capa de persistencia en `JobMatcherAI.Infrastructure/Persistence`:
+
+1. Crea la interfaz `IApplicationDbContext` en `Application/Common/Interfaces` exponiendo los `DbSet<>` de `CandidateProfiles`, `JobPostings` y `JobMatchEvaluations`, más `SaveChangesAsync(CancellationToken)`.
+
+2. Crea `AppDbContext.cs` en `Infrastructure/Persistence` heredando de `DbContext` e implementando `IApplicationDbContext`:
+   - En `OnModelCreating`, habilita la extensión `modelBuilder.HasPostgresExtension("vector");` y aplica las configuraciones del ensamblado.
+
+3. Crea las clases `IEntityTypeConfiguration<T>` en `Infrastructure/Persistence/Configurations`:
+   - `CandidateProfileConfiguration`: mapea las listas de strings (`PrimaryRoles`, `HardSkills`, etc.) como columnas `jsonb` o `text[]` nativas de PostgreSQL, y convierte `float[]? Embedding` a columna `vector(1536)` usando `ValueConverter` hacia `Pgvector.Vector`.
+   - `JobPostingConfiguration`: índice único en `ContentHash`, `Url` máximo 1000 caracteres, `Embedding` convertido a `vector(1536)` y un índice vectorial HNSW (`HasMethod("hnsw").HasOperators("vector_cosine_ops")`).
+   - `JobMatchEvaluationConfiguration`: índice único compuesto `(CandidateProfileId, JobPostingId)` y relación en cascada.
+
+4. En `Infrastructure/DependencyInjection.cs`, crea el método de extensión `AddInfrastructure(this IServiceCollection services, IConfiguration configuration)` registrando `AppDbContext` con `UseNpgsql(..., o => o.UseVector())` y vinculando `IApplicationDbContext`.
+
+5. Configura la `ConnectionStrings:DefaultConnection` en `JobMatcherAI.Web/appsettings.Development.json` apuntando al PostgreSQL del `docker-compose.yml` y registra `AddInfrastructure` en `Program.cs`.
+
+6. Levanta el contenedor con `docker compose up -d`, espera a que PostgreSQL esté listo y ejecuta `dotnet ef migrations add InitialCreate --project src/JobMatcherAI.Infrastructure --startup-project src/JobMatcherAI.Web` y `dotnet ef database update` para aplicar la migración.
+
+Return:
+La capa de persistencia ya se encuentra completamente implementada, el contenedor jobmatcher-postgres (pgvector/pgvector:pg17) está activo (Healthy) y dotnet ef database update confirmó que la base de datos jobmatcher_db está actualizada con la migración InitialCreate.
+
+Resumen de Archivos y Estado
+Interfaz: IApplicationDbContext.cs
+DbContext: AppDbContext.cs (HasPostgresExtension("vector") + ApplyConfigurationsFromAssembly)
+Configuraciones EF Core:
+CandidateProfileConfiguration.cs (text[] nativos y Embedding convertido a vector(1536))
+JobPostingConfiguration.cs (ContentHash único, Url máx. 1000 caracteres, vector(1536) e índice HNSW vector_cosine_ops)
+JobMatchEvaluationConfiguration.cs (índice único compuesto (CandidateProfileId, JobPostingId) y DeleteBehavior.Cascade)
+VectorValueConversion.cs (ValueConverter y ValueComparer hacia Pgvector.Vector)
+DI y Configuración: DependencyInjection.cs, appsettings.Development.json y Program.cs
+Migración aplicada: 20261213184312_InitialCreate.cs (The database is already up to date.)
+
+(Nota: si cierras o reinicias la sesión, asegúrate de tener Docker Desktop abierto en Windows para mantener activo jobmatcher-postgres).
+
+P5: 
+Implementa la Fase 1 (Ingesta de CV y Extracción de Perfil con IA):
+
+1. En `Application/Common/Interfaces`:
+   - `ICvParserService`: `Task<string> ExtractTextAsync(Stream fileStream, string fileName, CancellationToken ct = default);`
+   - `ICvProfileExtractor`: `Task<ExtractedProfileDto> ExtractAsync(string rawCvText, CancellationToken ct = default);`
+
+2. En `Infrastructure/Documents`:
+   - Implementa `CompositeCvParserService.cs` que soporte `.pdf` usando `UglyToad.PdfPig` (concatenando el texto de todas las páginas respetando saltos de línea) y `.docx` usando `DocumentFormat.OpenXml`.
+
+3. En `Infrastructure/AI/Prompts`:
+   - Crea `extract_cv_profile_v1.txt` con las reglas estrictas de extracción ATS: cero alucinaciones (devolver null si no existe), normalización de nombres técnicos (ej. C#, ASP.NET, PostgreSQL, REST API), generación de 5-8 `SearchQueries` cortas (2-4 palabras en español e inglés) y un `SemanticSummary` de 80-120 palabras optimizado para embeddings.
+   - Asegura en el `.csproj` de `Infrastructure` que los archivos en `AI/Prompts/*.txt` se copien al directorio de salida (`CopyToOutputDirectory = PreserveNewest`).
+
+4. En `Infrastructure/AI/Services`:
+   - Implementa `LlmProfileExtractor.cs` usando `IChatClient` de `Microsoft.Extensions.AI` con `GetResponseAsync<ExtractedProfileDto>` y `Temperature = 0.0f`.
+   - Implementa `OpenAiEmbeddingService.cs` usando `IEmbeddingGenerator<string, Embedding<float>>` para generar vectores de 1536 dimensiones.
+
+5. En `Application/Features/CvIngestion`:
+   - Crea el comando MediatR `UploadAndAnalyzeCvCommand` y su handler que: extraiga el texto, llame a `ICvProfileExtractor`, genere el embedding de `SemanticSummary + HardSkills + PrimaryRoles`, guarde el `CandidateProfile` en PostgreSQL y retorne el `CandidateProfileId`.
+
+Registra todos los servicios en `Infrastructure/DependencyInjection.cs` (leyendo `AI:ApiKey` y `AI:Model` desde `IConfiguration`) y verifica con `dotnet build`.
+
+return:
+La Fase 1 (Ingesta de CV y Extracción de Perfil con IA) está implementada y dotnet build compila limpio con 0 advertencias y 0 errores.
+
+Archivos Implementados y Configurados
+
+Interfaces en Application/Common/Interfaces:
+
+ICvParserService.cs
+ICvProfileExtractor.cs
+IEmbeddingService.cs
+
+Extracción de Documentos en Infrastructure/Documents:
+
+CompositeCvParserService.cs: copia asíncrona a MemoryStream (compatible con BrowserFileStream de Blazor), extracción .pdf con UglyToad.PdfPig agrupando palabras por coordenadas Y para preservar saltos de línea y párrafos en todas las páginas, y extracción .docx con DocumentFormat.OpenXml respetando párrafos, saltos (<w:br/>) y tabulaciones.
+
+Prompts y Configuración de Build:
+
+extract_cv_profile_v1.txt y extract_cv_user_v1.txt configurados en JobMatcherAI.Infrastructure.csproj con CopyToOutputDirectory = PreserveNewest (verificada su copia automática a bin/Debug/net10.0/AI/Prompts).
+
+Servicios de IA en Infrastructure/AI/Services:
+
+LlmProfileExtractor.cs: usa IChatClient.GetResponseAsync<ExtractedProfileDto> (Microsoft.Extensions.AI) con Temperature = 0.0f e inyecta la fecha actual y el texto crudo del CV en los prompts.
+OpenAiEmbeddingService.cs: usa IEmbeddingGenerator<string, Embedding<float>> con Dimensions = 1536 y valida la dimensión del vector resultante.
+
+Vertical Slice en Application/Features/CvIngestion:
+
+UploadAndAnalyzeCvCommand.cs: comando MediatR, validador FluentValidation y handler que extrae el texto, obtiene el ExtractedProfileDto, genera el embedding combinado (SemanticSummary + HardSkills + PrimaryRoles), persiste el CandidateProfile en PostgreSQL y retorna su Guid.
+
+Inyección de Dependencias:
+
+Application/DependencyInjection.cs: registra MediatR y validadores (AddApplication()).
+Infrastructure/DependencyInjection.cs: registra OpenAIClient, IChatClient, IEmbeddingGenerator<string, Embedding<float>>, ICvParserService, ICvProfileExtractor e IEmbeddingService leyendo AI:ApiKey (con fallback a OPENAI_API_KEY), AI:Model y AI:EmbeddingModel desde IConfiguration (preconfigurados en appsettings.json y conectados en Program.cs).
+P6:
+Implementa la Fase 2 (Motor de Scraping y Deduplicación) en `JobMatcherAI.Application` y `JobMatcherAI.Infrastructure`:
+
+1. En `Application/Common/Interfaces`:
+   - Define `ScrapedJobDto` (record con `ExternalId`, `Source`, `Title`, `Company`, `Location`, `Modality`, `Description`, `Url`, `PublishedAt`).
+   - Define `IJobPortalScraper`:
+     - `PortalSource Source { get; }`
+     - `Task<IReadOnlyList<ScrapedJobDto>> ScrapeAsync(IReadOnlyList<string> searchQueries, int maxResultsPerQuery = 15, CancellationToken ct = default);`
+   - Define `IJobScrapingOrchestrator`:
+     - `Task RunScrapingPipelineAsync(Guid candidateProfileId, IReadOnlyList<PortalSource> selectedPortals, CancellationToken ct = default);`
+
+2. En `Infrastructure/Scraping/Common`:
+   - Crea `PlaywrightBrowserFactory.cs` registrado como Singleton que gestione de forma segura (`SemaphoreSlim`) una instancia compartida de `IPlaywright` e `IBrowser` (Chromium headless) y entregue contextos aislados (`IBrowserContext`) con User-Agent realista y bloqueo de recursos innecesarios (imágenes, fuentes, CSS pesado) para acelerar el scraping.
+   - Crea `ScraperResiliencePolicies.cs` con un `SemaphoreSlim(2)` para limitar la concurrencia entre portales y un helper para aplicar delays aleatorios (`Random.Shared.Next(1500, 3500)` ms) entre búsquedas.
+
+3. En `Infrastructure/Scraping/Portals`:
+   - Implementa `GetOnBoardApiScraper.cs` (usando `IHttpClientFactory` contra la API pública REST de GetOnBoard `/api/v0/search/jobs`, mapeando los resultados JSON a `ScrapedJobDto`).
+   - Implementa `BumeranPlaywrightScraper.cs` (usando `PlaywrightBrowserFactory` para navegar a las búsquedas de Bumeran Argentina, esperar los selectores de tarjetas de empleo y extraer título, empresa, ubicación, modalidad, descripción y URL). Asegúrate de envolver la extracción de cada tarjeta en `try/catch` para que un cambio puntual de DOM no aborte toda la corrida.
+
+4. En `Infrastructure/Scraping`:
+   - Implementa `JobScrapingOrchestrator.cs`:
+     - Carga el `CandidateProfile` y sus `SearchQueries` desde `IApplicationDbContext`.
+     - Resuelve vía DI (`IEnumerable<IJobPortalScraper>`) los scrapers seleccionados por el usuario.
+     - Ejecuta cada scraper, calcula el `ContentHash` (`JobPosting.ComputeHash(...)`) y filtra en memoria/BD los que ya existan en `JobPostings` para evitar duplicados.
+     - Persiste las nuevas vacantes en PostgreSQL con `Status = ApplicationStatus.New`.
+
+Registra los scrapers, `PlaywrightBrowserFactory` y `JobScrapingOrchestrator` en `Infrastructure/DependencyInjection.cs` y verifica con `dotnet build`.
+return:
+La Fase 2 (Motor de Scraping y Deduplicación) está implementada y dotnet build JobMatcherAI.sln compila limpio con 0 advertencias y 0 errores.
+
+Archivos Implementados y Configurados
+
+Contratos y DTOs en Application/Common/Interfaces:
+
+ScrapedJobDto.cs: record inmutable con ExternalId, Source, Title, Company, Location, Modality, Description, Url y PublishedAt.
+IJobPortalScraper.cs: contrato por portal (Source y ScrapeAsync).
+IJobScrapingOrchestrator.cs: contrato del pipeline (RunScrapingPipelineAsync).
+
+Infraestructura Común de Scraping en Infrastructure/Scraping/Common:
+
+PlaywrightBrowserFactory.cs: Singleton IAsyncDisposable con inicialización segura mediante SemaphoreSlim(1, 1) de Chromium headless y creación de contextos aislados (IBrowserContext) con User-Agent realista y bloqueo de recursos image, media, font y stylesheet.
+ScraperResiliencePolicies.cs: SemaphoreSlim(2, 2) para limitar la concurrencia entre portales y DelayBetweenSearchesAsync con jitter aleatorio (1500–3500 ms).
+
+Scrapers por Portal en Infrastructure/Scraping/Portals:
+
+GetOnBoardApiScraper.cs: consume /api/v0/search/jobs vía IHttpClientFactory, limpia el HTML de las descripciones con AngleSharp, deduplica en corrida y mapea a ScrapedJobDto.
+BumeranPlaywrightScraper.cs: usa PlaywrightBrowserFactory para navegar a las búsquedas en bumeran.com.ar, extrae título, empresa, ubicación, modalidad, descripción y URL aislando cada tarjeta en try/catch para tolerar cambios puntuales del DOM.
+
+Orquestador y Deduplicación en Infrastructure/Scraping:
+
+JobScrapingOrchestrator.cs: obtiene el CandidateProfile y sus SearchQueries, ejecuta en paralelo los scrapers seleccionados (bajo SemaphoreSlim(2) y aislamiento de fallos por portal), calcula JobPosting.ComputeHash(...), filtra duplicados en memoria y contra IApplicationDbContext.JobPostings, y persiste las vacantes nuevas con Status = ApplicationStatus.New.
+
+Inyección de Dependencias:
+
+DependencyInjection.cs: registra PlaywrightBrowserFactory y ScraperResiliencePolicies como Singleton, el HttpClient "GetOnBoard" con AddStandardResilienceHandler(), ambos IJobPortalScraper y IJobScrapingOrchestrator.
+
+(Nota: para ejecutar BumeranPlaywrightScraper en runtime por primera vez, recuerda instalar los binarios de Chromium ejecutando pwsh src/JobMatcherAI.Web/bin/Debug/net10.0/playwright.ps1 install chromium).
+
+P7:
+    Implementa la ejecución asíncrona en segundo plano y notificaciones en tiempo real con SignalR:
+
+    1. En `Application/Features/JobScraping`:
+    - Crea `ScrapingJobRequest` (record con `CandidateProfileId`, `SelectedPortals`, `ConnectionId`).
+    - Crea `IScrapingTaskQueue` e impleméntala con `System.Threading.Channels.Channel<ScrapingJobRequest>` (capacidad acotada `BoundedChannelOptions(10)`).
+    - Define `IScrapingProgressNotifier` con métodos:
+        - `Task NotifyProgressAsync(Guid profileId, string portal, string message, int jobsFoundCount, CancellationToken ct = default);`
+        - `Task NotifyCompletedAsync(Guid profileId, int totalNewJobs, CancellationToken ct = default);`
+        - `Task NotifyErrorAsync(Guid profileId, string errorMessage, CancellationToken ct = default);`
+
+    2. En `JobMatcherAI.Web/Hubs`:
+    - Crea `ScrapingProgressHub.cs` heredando de `Hub`, con un método `JoinProfileGroup(string profileId)` que suscriba al cliente a un grupo de SignalR (`Groups.AddToGroupAsync(Context.ConnectionId, profileId)`).
+    - Implementa `SignalRScrapingProgressNotifier.cs` usando `IHubContext<ScrapingProgressHub>` para enviar eventos al grupo del `profileId`.
+
+    3. En `Application/Features/JobScraping`:
+    - Crea `ScrapingBackgroundWorker.cs` heredando de `BackgroundService`, que consuma `IScrapingTaskQueue`, abra un `IServiceScope`, ejecute `IJobScrapingOrchestrator` y notifique avances y finalización vía `IScrapingProgressNotifier`.
+
+    4. Registra el Hub (`/hubs/scraping`), el `HostedService` y los servicios en `Program.cs` de `JobMatcherAI.Web`. Verifica con `dotnet build`.
+
+Return:
+    Se implementó la ejecución asíncrona en segundo plano con Channel<T> / BackgroundService y las notificaciones en tiempo real con SignalR, compilando con 0 advertencias y 0 errores (dotnet build JobMatcherAI.sln).
+
+    Archivos Implementados y Configurados
+
+    Cola, Notificador y Worker en Application/Features/JobScraping:
+
+    ScrapingJobRequest.cs: record con CandidateProfileId, SelectedPortals y ConnectionId.
+    IScrapingTaskQueue.cs: interfaz IScrapingTaskQueue e implementación ScrapingTaskQueue basada en Channel.CreateBounded<ScrapingJobRequest>(new BoundedChannelOptions(10)).
+    IScrapingProgressNotifier.cs: interfaz con NotifyProgressAsync, NotifyCompletedAsync y NotifyErrorAsync.
+    ScrapingBackgroundWorker.cs: BackgroundService que consume IScrapingTaskQueue, crea un IServiceScope, ejecuta IJobScrapingOrchestrator.RunScrapingPipelineAsync y emite eventos de progreso, finalización o error vía IScrapingProgressNotifier. (También se actualizó JobScrapingOrchestrator.cs para reportar el avance individual de cada portal durante el pipeline).
+
+    SignalR Hub y Notificador en JobMatcherAI.Web/Hubs:
+
+    ScrapingProgressHub.cs: Hub con JoinProfileGroup(string profileId) y LeaveProfileGroup(string profileId).
+    SignalRScrapingProgressNotifier.cs: implementa IScrapingProgressNotifier enviando los eventos "ScrapingProgress", "ScrapingCompleted" y "ScrapingError" al grupo del profileId mediante IHubContext<ScrapingProgressHub>.
+
+    Registro en DI y Endpoints:
+
+    Application/DependencyInjection.cs: registra IScrapingTaskQueue (Singleton) y ScrapingBackgroundWorker (AddHostedService).
+    Program.cs: registra AddSignalR(), IScrapingProgressNotifier (Singleton -> SignalRScrapingProgressNotifier) y mapea el endpoint app.MapHub<ScrapingProgressHub>("/hubs/scraping").
+
+p8:
+    Diseña e implementa las pantallas principales en `JobMatcherAI.Web/Components` usando Blazor Interactive Server (`@rendermode InteractiveServer`) y Bootstrap 5 con una estética limpia tipo dashboard SaaS:
+
+    1. Layout y Navegación (`Components/Layout/MainLayout.razor` y `NavMenu.razor`):
+    - Barra lateral compacta con 3 secciones:
+    1. `Mi Perfil & CV` (`/profile`)
+    2. `Búsqueda y Scraping` (`/scraping`)
+    3. `Matches y Postulaciones` (`/matches`)
+    - Muestra en el header superior un badge con el perfil activo cargado y la cantidad de vacantes nuevas sin revisar.
+
+    2. Pantalla 1 — Subida de CV y Edición de Perfil (`Components/Pages/ProfileSetup.razor`, ruta `/profile` y `/`):
+    - **Zona de carga (`InputFile`):** Drag & drop / selector de archivo `.pdf` o `.docx` (máx. 10 MB) con spinner de estado *"Analizando CV con IA..."*.
+    - **Panel de Perfil Extraído (editable antes de buscar):**
+        - Cards resumen con `FullName`, `Seniority`, `TotalYearsExperience` y `Location`.
+        - Lista de `HardSkills` como badges removibles y opción para agregar nuevas skills manualmente.
+        - **Editor de `SearchQueries` (crucial):** Lista interactiva donde el usuario puede editar, eliminar o agregar las consultas de búsqueda generadas por la IA (ej. `"Analista Funcional"`, `"Desarrollador .NET"`) y guardar los cambios en PostgreSQL.
+        - Vista colapsable (`<details>`) con el `SemanticSummary` generado para embeddings.
+
+    3. Pantalla 2 — Centro de Scraping en Tiempo Real (`Components/Pages/ScrapingCenter.razor`, ruta `/scraping`):
+    - **Selector de Portales:** Checkboxes con iconos para elegir en qué portales buscar (`GetOnBoard`, `Bumeran`, `LinkedIn`, etc.) y resumen de las `SearchQueries` activas que se van a ejecutar.
+    - **Botón principal:** *"Iniciar Búsqueda"* (deshabilitado mientras haya una corrida activa).
+    - **Consola / Feed de Progreso en vivo (conectado a `ScrapingProgressHub` vía `HubConnection`):**
+        - Barra de progreso animada y log en tiempo real mostrando qué portal se está consultando, cuántas ofertas se encontraron y cuántas nuevas se guardaron tras deduplicar.
+        - Al finalizar, muestra un banner con el total de vacantes nuevas y un botón directo *"Ver Matches Rankeados"* hacia `/matches`.
+
+    4. Pantalla 3 — Dashboard de Matches y Seguimiento (`Components/Pages/JobMatches.razor` + `Components/Shared/JobMatchCard.razor`, ruta `/matches`):
+    - **Barra de Filtros:** Filtro por portal (`PortalSource`), estado (`New`, `Reviewed`, `Applied`, `Discarded`), slider de score mínimo (ej. `>= 70%`) y ordenamiento por `AiFitScore` o `PublishedAt`.
+    - **Tarjetas de Vacante (`JobMatchCard.razor`):**
+        - Badge de compatibilidad con código de color (`>= 80%` verde, `60-79%` amarillo, `< 60%` gris), título, empresa, ubicación/modalidad y portal de origen.
+        - **Análisis IA:** Sección expandible con `FitRationale` (por qué encaja), badges verdes de `MatchedSkills`, badges rojos de `MissingGaps` y un cuadro destacado con `CvTailoringTip` (consejo para adaptar el CV a esa oferta).
+        - **Acciones:** Botón *"Postular"* (abre `Url` en nueva pestaña y cambia estado a `Applied`), botón *"Descartar"* (`Discarded`) y selector rápido de estado.
+
+    Asegúrate de manejar `IAsyncDisposable` en `ScrapingCenter.razor` para cerrar correctamente la conexión de SignalR y ejecuta `dotnet build` al terminar.
+
+Return:
+    Las tres pantallas y el layout están implementados. dotnet build pasa con 0 advertencias y 0 errores. En una prueba de humo con PostgreSQL activo, /, /profile, /scraping y /matches respondieron 200 con el layout renderizado.
+
+    No probé en el navegador la subida real de un CV, la conexión SignalR en vivo ni los botones de las páginas. Para subir un CV necesitas AI:ApiKey (o OPENAI_API_KEY).
+
+    Qué quedó hecho
+    Layout:
+    MainLayout.razor y NavMenu.razor muestran una barra lateral oscura con las 3 secciones.
+    El header lleva un badge con el perfil activo y otro con las vacantes nuevas sin revisar.
+    Ese estado vive en ActiveProfileState (nuevo). El perfil activo es el último actualizado.
+    Los estilos están en wwwroot/app.css.
+    /profile y / (ProfileSetup.razor):
+    Tiene zona de carga drag & drop para .pdf y .docx (máx. 10 MB) con el spinner "Analizando CV con IA...".
+    Muestra cards resumen y las skills como badges removibles, con opción de agregar.
+    El editor de SearchQueries permite editar, eliminar y agregar consultas.
+    "Guardar cambios" persiste skills y consultas en PostgreSQL.
+    El SemanticSummary está en un <details>.
+    /scraping (ScrapingCenter.razor):
+    Tiene selector de portales con iconos, resumen de consultas activas y botón "Iniciar Búsqueda", deshabilitado mientras corre.
+    Se conecta a /hubs/scraping con HubConnection, con barra de progreso animada y log en vivo.
+    Al terminar muestra un banner con el total de vacantes nuevas y el botón "Ver Matches Rankeados".
+    Implementa IAsyncDisposable: al salir de la página cierra la conexión.
+    /matches (JobMatches.razor y JobMatchCard.razor):
+    Filtros por portal, estado y score mínimo, con orden por score o fecha.
+    Cada tarjeta muestra el badge de compatibilidad (verde ≥80, amarillo 60-79, gris <60) y un análisis IA expandible.
+    "Postular" abre la URL en otra pestaña y marca la vacante como Applied. "Descartar" y el selector rápido cambian el estado en la base.
+    Decisiones y puntos a revisar
+    Interactividad global: puse @rendermode InteractiveServer en Routes y HeadOutlet de App.razor, además de en cada página. Sin eso el layout sería estático y el badge del header no se actualizaría. Eliminé Home, Counter y Weather porque Home chocaba con la ruta /.
+    Portales: solo GetOnBoard y Bumeran están habilitados. LinkedIn, Indeed y ZonaJobs aparecen como "Próximamente" porque aún no tienen scraper.
+    Scores en /matches: ninguna fase actual crea JobMatchEvaluation, así que las vacantes aparecen como "Sin evaluar". El score, las skills, las brechas y el consejo de CV se llenarán cuando exista el motor de evaluación.
+    Log de deduplicación: edité JobScrapingOrchestrator para enviar un mensaje de progreso con cuántas ofertas eran únicas, cuántas duplicadas se descartaron y cuántas nuevas se guardaron. Sin eso, el log no podía mostrar esos números.
+    Docker: solo se mantiene activo si lo lanzo como proceso persistente. Si cierras Docker Desktop, la app devolverá 500 por no alcanzar PostgreSQL.
+    Playwright: para el scraper de Bumeran hay que instalar Chromium una vez con pwsh src/JobMatcherAI.Web/bin/Debug/net10.0/playwright.ps1 install chromium.
+
+P9:
+    Implementa la Fase 3 (Retrieval Vectorial con pgvector y Re-ranking con LLM Judge) en `JobMatcherAI.Application` y `JobMatcherAI.Infrastructure`:
+
+    1. En `Application/Common/Interfaces`:
+    - Define `IJobEvaluatorAgent`:
+        - `Task<JobEvaluationDto> EvaluateFitAsync(CandidateProfile profile, JobPosting job, CancellationToken ct = default);`
+    - Define `IJobMatchingService`:
+        - `Task<int> EvaluatePendingJobsAsync(Guid candidateProfileId, int topN = 20, CancellationToken ct = default);`
+
+    2. En `Infrastructure/AI/Prompts`:
+    - Crea `evaluate_job_fit_v1.txt` (System Prompt):
+        - Rol: Reclutador técnico senior y asesor de carrera especializado en tecnología y análisis funcional.
+        - Reglas estrictas: Evalúa exclusivamente contra el perfil del candidato sin inventar ni suponer experiencia.
+        - Criterio de puntuación (`FitScore` de 0 a 100): pondera stack técnico (40%), rol y seniority (30%), dominio de negocio (20%) e idioma/ubicación/modalidad (10%).
+        - Salida estructurada: devuelve `MatchedSkills` (habilidades explícitas presentes en ambos), `MissingGaps` (requisitos reales que pide la oferta y faltan en el CV), `FitRationale` (explicación objetiva en 2-3 oraciones) y `CvTailoringTip` (consejo concreto y accionable sobre qué experiencia o palabra clave destacar al postular).
+    - Verifica en `JobMatcherAI.Infrastructure.csproj` que `evaluate_job_fit_v1.txt` tenga `CopyToOutputDirectory = PreserveNewest`.
+
+    3. En `Infrastructure/Scraping/JobScrapingOrchestrator.cs`:
+    - Antes de guardar las vacantes nuevas en PostgreSQL, genera el `Embedding` de cada oferta usando `IEmbeddingService` con el texto `"{job.Title} | {job.Company} | {job.Description}"` (truncado a 6000 caracteres para evitar exceder límites de tokens). Envuélvelo en `try/catch` para que un fallo puntual de embedding no impida guardar la vacante.
+
+    4. En `Infrastructure/AI/Services`:
+    - Implementa `LlmJobEvaluatorAgent.cs` usando `IChatClient` (`Microsoft.Extensions.AI`) con `GetResponseAsync<JobEvaluationDto>` y `Temperature = 0.1f`.
+    - Implementa `JobMatchingService.cs`:
+        - Carga el `CandidateProfile` por ID; si su `Embedding` es `null`, genéralo y guárdalo primero.
+        - Consulta en `IApplicationDbContext.JobPostings` las vacantes que **no** tengan aún un registro en `JobMatchEvaluations` para ese `candidateProfileId` y que tengan `Embedding != null`.
+        - Ordena en PostgreSQL por distancia del coseno usando `Pgvector.EntityFrameworkCore` (`x.Embedding!.CosineDistance(profileVector)`) y toma el `topN` (por defecto 20).
+        - Evalúa cada una de esas `topN` vacantes con `IJobEvaluatorAgent` usando un `SemaphoreSlim(3)` para controlar concurrencia y rate limits.
+        - Persiste en `JobMatchEvaluations` cada evaluación con `CosineSimilarity = Math.Clamp(1.0 - distance, 0.0, 1.0)`, `AiFitScore`, `MatchedSkills`, `MissingGaps`, `FitRationale`, `CvTailoringTip` y `EvaluatedAt = DateTime.UtcNow`.
+        - Retorna la cantidad de vacantes evaluadas.
+
+    Registra `IJobEvaluatorAgent` y `IJobMatchingService` en `Infrastructure/DependencyInjection.cs` y ejecuta `dotnet build` para verificar que no haya errores.
+
+Return: 
+    La Fase 3 (Retrieval Vectorial con pgvector y Re-ranking con LLM Judge) está implementada y dotnet build JobMatcherAI.sln compila limpio con 0 advertencias y 0 errores.
+
+    Archivos Implementados y Modificados
+
+    Contratos en Application/Common/Interfaces:
+
+    IJobEvaluatorAgent.cs: define EvaluateFitAsync(CandidateProfile profile, JobPosting job, CancellationToken ct = default).
+    IJobMatchingService.cs: define EvaluatePendingJobsAsync(Guid candidateProfileId, int topN = 20, CancellationToken ct = default).
+
+    System Prompt en Infrastructure/AI/Prompts:
+
+    evaluate_job_fit_v1.txt: define el rol de reclutador técnico senior, reglas estrictas sin alucinaciones, ponderación de FitScore (40% stack técnico, 30% rol/seniority, 20% dominio, 10% idioma/ubicación/modalidad) y criterios para MatchedSkills, MissingGaps, FitRationale y CvTailoringTip.
+    Verificado que JobMatcherAI.Infrastructure.csproj copia AI\Prompts\*.txt con CopyToOutputDirectory = PreserveNewest (presente en bin/Debug/net10.0/AI/Prompts de Infrastructure y Web).
+
+    Generación de Embeddings en Scraping:
+
+    JobScrapingOrchestrator.cs: antes de persistir las vacantes nuevas, genera el Embedding de cada una a partir de "{job.Title} | {job.Company} | {job.Description}" (truncado a 6000 caracteres, con concurrencia controlada y try/catch individual para que un fallo puntual no impida guardar la vacante).
+
+    Servicios de Evaluación y Matching Vectorial en Infrastructure/AI/Services:
+
+    LlmJobEvaluatorAgent.cs: implementa IJobEvaluatorAgent usando IChatClient.GetResponseAsync<JobEvaluationDto> con Temperature = 0.1f, clamping de FitScore (0–100) y diagnóstico de errores HTTP.
+    JobMatchingService.cs: verifica/genera el embedding del CandidateProfile, consulta las vacantes sin JobMatchEvaluation ordenadas en PostgreSQL por CosineDistance (Pgvector.EntityFrameworkCore), toma el topN, evalúa con SemaphoreSlim(3) y persiste JobMatchEvaluations con CosineSimilarity = Math.Clamp(1.0 - distance, 0.0, 1.0).
+
+    Inyección de Dependencias:
+
+    DependencyInjection.cs: registra IJobEvaluatorAgent (LlmJobEvaluatorAgent) e IJobMatchingService (JobMatchingService) como Scoped.
+
+P10:
+    Conecta el motor de evaluación (`IJobMatchingService`) con el worker en segundo plano y las pantallas de Blazor:
+
+    1. En `Application/Features/JobScraping/ScrapingBackgroundWorker.cs`:
+    - Inmediatamente después de que `IJobScrapingOrchestrator.RunScrapingPipelineAsync` termine de guardar las vacantes nuevas, envía un mensaje de progreso por SignalR (*"Calculando similitud vectorial y evaluando mejores vacantes con IA..."*) y ejecuta `IJobMatchingService.EvaluatePendingJobsAsync(request.CandidateProfileId, topN: 20, ct)`.
+    - Actualiza el mensaje de finalización (`NotifyCompletedAsync`) indicando tanto las vacantes nuevas guardadas como cuántas fueron evaluadas con score.
+
+    2. En `JobMatcherAI.Web/Components/Pages/JobMatches.razor` y `Components/Shared/JobMatchCard.razor`:
+    - Agrega en el encabezado de `JobMatches.razor` un botón *"Evaluar vacantes pendientes"* que invoque `IJobMatchingService.EvaluatePendingJobsAsync` para el perfil activo, mostrando un spinner y deshabilitando el botón mientras procesa, y al finalizar recargue la grilla de resultados.
+    - En `JobMatchCard.razor`, muestra junto al badge de `AiFitScore` un indicador sutil con el porcentaje de similitud vectorial (`CosineSimilarity`, ej. `Similitud semántica: 84%`) y asegúrate de que cuando una vacante ya tenga `JobMatchEvaluation`, se desplieguen correctamente `MatchedSkills`, `MissingGaps`, `FitRationale` y `CvTailoringTip`.
+
+    3. En `docker-compose.yml`:
+    - Agrega `restart: unless-stopped` al servicio `postgres` para que el contenedor arranque automáticamente junto con Docker Desktop.
+
+    Ejecuta `dotnet build` y confirma que toda la solución compila limpia.
+
+Return:
+    Se conectó el motor de evaluación (IJobMatchingService) con el worker en segundo plano, SignalR y las pantallas Blazor; todos los proyectos compilan con 0 advertencias y 0 errores (verificado en JobMatcherAI.Web mediante salida aislada porque tu instancia actual con PID 33024 estaba corriendo y bloqueaba bin\Debug).
+
+    Cambios Realizados
+
+    Worker en Segundo Plano y SignalR:
+
+    ScrapingBackgroundWorker.cs: tras RunScrapingPipelineAsync, notifica "Calculando similitud vectorial y evaluando mejores vacantes con IA...", ejecuta IJobMatchingService.EvaluatePendingJobsAsync(request.CandidateProfileId, topN: 20, stoppingToken) y envía en NotifyCompletedAsync tanto totalNewJobs como evaluatedCount.
+    IScrapingProgressNotifier.cs y SignalRScrapingProgressNotifier.cs: actualizados para propagar evaluatedJobsCount.
+    ScrapingCenter.razor: recibe ambos valores en ScrapingCompleted y los muestra en el banner de finalización y en la consola en vivo.
+
+    Dashboard de Matches y Tarjetas:
+
+    JobMatches.razor: agregado el botón "✨ Evaluar vacantes pendientes" en el encabezado, con spinner, estado deshabilitado durante la ejecución, mensaje informativo con el total evaluado y recarga automática de la grilla.
+    JobMatchCard.razor: agregado el badge sutil Similitud semántica: X% debajo del badge de AiFitScore, manteniendo el despliegue de FitRationale, MatchedSkills, MissingGaps y CvTailoringTip al expandir el análisis IA.
+
+    Docker Compose:
+
+    docker-compose.yml: verificado que el servicio postgres ya cuenta con restart: unless-stopped.
+
+    (Reinicia dotnet run --project src/JobMatcherAI.Web en tu terminal para cargar la nueva compilación).
+
+P11:
+    Implementa la suite de Evals de AI Engineering en `tests/JobMatcherAI.Evals`:
+
+    1. Crea la estructura de carpetas dentro de `tests/JobMatcherAI.Evals`:
+    - `Datasets/`
+    - `Helpers/`
+
+    2. En `tests/JobMatcherAI.Evals/Datasets/golden_dataset.json`, crea un dataset de prueba realista con:
+    - **2 perfiles de candidato de ejemplo** (texto crudo de CV + valores esperados `ExpectedPrimaryRoles`, `ExpectedSeniority`, `ExpectedKeySkills`):
+        - Perfil A: Analista Funcional & Desarrollador Backend C# / .NET / SQL / BPMN con ~4 años de experiencia en ERPs y APIs REST.
+        - Perfil B: Desarrollador Frontend React / TypeScript Junior con ~1 año de experiencia.
+    - **6 pares de evaluación (Perfil + Oferta de empleo)** con rangos de score esperados (`MinExpectedScore`, `MaxExpectedScore`, `ExpectedMatchedSkills`, `ExpectedMissingGaps`):
+        - 2 matches altos (score 80–100, ej. Analista Funcional / .NET Senior o Semi-Senior para el Perfil A).
+        - 2 matches medios (score 50–74, ej. Analista de Datos SQL o Desarrollador Java Backend para el Perfil A).
+        - 2 matches bajos (score 0–35, ej. Frontend React Junior para Perfil A, o Arquitecto .NET Senior para Perfil B).
+    - Asegúrate en `JobMatcherAI.Evals.csproj` de copiar `Datasets/**` al directorio de salida (`CopyToOutputDirectory = PreserveNewest`).
+
+    3. En `tests/JobMatcherAI.Evals/Helpers/EvalFixture.cs`:
+    - Configura un fixture de xUnit que lea `AI:ApiKey` y `AI:Model` desde variables de entorno o `UserSecrets` del proyecto `JobMatcherAI.Web`, e instancie `LlmProfileExtractor` y `LlmJobEvaluatorAgent` reales.
+    - Si no hay `AI:ApiKey` configurada en el entorno, marca los tests de integración LLM con `Skip` dinámico (o una validación clara) para que `dotnet test` no rompa builds sin credenciales.
+
+    4. En `tests/JobMatcherAI.Evals/MatchingQualityEvalTests.cs`, implementa los tests de evaluación:
+    - `ExtractProfile_ShouldMeetPrecisionThreshold_OnGoldenCvs()`: ejecuta `LlmProfileExtractor` sobre los CVs del dataset, verifica que no invente skills inexistentes (*Zero Hallucination*), que el `Seniority` coincida y que al menos el 80% de `ExpectedKeySkills` sean detectadas.
+    - `EvaluateFit_ShouldRankRelevantJobsHigher_AndRespectScoreBounds()`: ejecuta `LlmJobEvaluatorAgent` sobre los 6 pares, verifica que cada `FitScore` caiga dentro de `[MinExpectedScore, MaxExpectedScore]`, que los matches altos superen siempre a los medios y estos a los bajos (*Ranking Monotonicity*), e imprime en el `ITestOutputHelper` una tabla resumen con el score esperado vs. obtenido y las brechas detectadas.
+
+    Ejecuta `dotnet build` y prueba correr `dotnet test tests/JobMatcherAI.Evals`.
+
+ret:
+    La suite de Evals de AI Engineering en tests/JobMatcherAI.Evals está implementada, compilando limpio (0 advertencias, 0 errores) y lista para ejecutarse con o sin API Key configurada.
+
+    Archivos Implementados y Configurados
+
+    Golden Dataset (Datasets/):
+
+    golden_dataset.json:
+    2 perfiles:
+    profile-a: Analista Funcional & Desarrollador Backend .NET / C# / SQL / BPMN Semi-Senior (~4 años en ERPs y APIs REST).
+    profile-b: Desarrollador Frontend React / TypeScript Junior (~1 año).
+    6 pares de evaluación: 2 matches altos (80–100), 2 medios (50–74) y 2 bajos (0–35), con ExpectedMatchedSkills y ExpectedMissingGaps.
+    JobMatcherAI.Evals.csproj: configurado Datasets\**\* con CopyToOutputDirectory = PreserveNewest (verificado en bin/Debug/net10.0/Datasets/golden_dataset.json).
+
+    Fixture de Evaluación (Helpers/):
+
+    EvalFixture.cs: lee AI:ApiKey, AI:Model y AI:Endpoint desde variables de entorno (AI__ApiKey, GEMINI_API_KEY, OPENAI_API_KEY), UserSecrets de JobMatcherAI.Web y appsettings, instanciando LlmProfileExtractor y LlmJobEvaluatorAgent reales. Incluye RequiresAiKeyFactAttribute para omitir dinámicamente ([SKIP]) los tests si no hay credenciales configuradas.
+
+    Tests de Calidad (MatchingQualityEvalTests.cs):
+
+    MatchingQualityEvalTests.cs:
+    ExtractProfile_ShouldMeetPrecisionThreshold_OnGoldenCvs(): valida Zero Hallucination contra ForbiddenHallucinatedSkills, coincidencia de Seniority y recall >= 80% de ExpectedKeySkills.
+    EvaluateFit_ShouldRankRelevantJobsHigher_AndRespectScoreBounds(): valida [MinExpectedScore, MaxExpectedScore] en los 6 pares, Ranking Monotonicity (High > Medium > Low) e imprime tabla resumen en ITestOutputHelper.
+    Verificación Ejecutada
+    dotnet build tests/JobMatcherAI.Evals/JobMatcherAI.Evals.csproj: 0 advertencias, 0 errores.
+    dotnet test tests/JobMatcherAI.Evals/JobMatcherAI.Evals.csproj --no-build: 0 fallos, 2 omitidos ([SKIP]) por ausencia de API Key en el entorno de ejecución.
+
+    Para correr los Evals reales contra Gemini con salida de tabla en consola:
+
+    powershell
+    $env:GEMINI_API_KEY = "tu-api-key"
+    dotnet test tests/JobMatcherAI.Evals --logger "console;verbosity=detailed"
+
+p12:
+    Implementa observabilidad con OpenTelemetry en `JobMatcherAI.Infrastructure` y `JobMatcherAI.Web`:
+
+    1. Instala los paquetes NuGet necesarios en `JobMatcherAI.Web` y `JobMatcherAI.Infrastructure`:
+    - `OpenTelemetry.Extensions.Hosting`
+    - `OpenTelemetry.Instrumentation.AspNetCore`
+    - `OpenTelemetry.Instrumentation.Http`
+    - `OpenTelemetry.Exporter.Console`
+    - `OpenTelemetry.Exporter.OpenTelemetryProtocol`
+
+    2. En `Infrastructure/DependencyInjection.cs`:
+    - Envuelve el registro de `IChatClient` y `IEmbeddingGenerator` usando los middlewares nativos de `Microsoft.Extensions.AI`: `.UseOpenTelemetry(sourceName: "JobMatcherAI.AI", configure: c => c.EnableSensitiveData = false)` para capturar automáticamente métricas de tokens de entrada/salida, modelo usado y latencia de cada llamada LLM.
+
+    3. Crea `Infrastructure/Telemetry/JobMatcherDiagnostics.cs`:
+    - Define un `ActivitySource` llamado `"JobMatcherAI.Pipeline"` y contadores (`Meter`) para:
+        - `jobmatcher.jobs.scraped` (tags: `portal`, `status = new|duplicate`)
+        - `jobmatcher.jobs.evaluated` (histograma de `ai_fit_score`)
+    - Instrumenta `JobScrapingOrchestrator` y `JobMatchingService` creando `Activity` spans por portal scrapeado y por lote de evaluación vectorial.
+
+    4. En `JobMatcherAI.Web/Program.cs`:
+    - Configura `builder.Services.AddOpenTelemetry()` registrando los `ActivitySource` `"JobMatcherAI.AI"` y `"JobMatcherAI.Pipeline"`, las métricas de HTTP/ASP.NET Core y exportación vía OTLP (`OTEL_EXPORTER_OTLP_ENDPOINT`, listo para conectar con Aspire Dashboard, Jaeger o Arize Phoenix en Docker).
+
+    5. En `docker-compose.yml`:
+    - Agrega un servicio opcional `aspire-dashboard` usando la imagen `mcr.microsoft.com/dotnet/aspire-dashboard:9.0` exponiendo el puerto `18888:18888` (UI de trazas y métricas) y `4317:18889` (receptor OTLP), y apunta `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317` en `appsettings.Development.json`.
+
+    Ejecuta `dotnet build` para verificar que toda la instrumentación compila correctamente.
+return: 
+    La observabilidad con OpenTelemetry está implementada y dotnet build JobMatcherAI.sln compila limpio con 0 advertencias y 0 errores en los 6 proyectos.
+
+    Cambios Realizados
+
+    Paquetes NuGet en JobMatcherAI.Web.csproj:
+
+    Instalados OpenTelemetry.Extensions.Hosting, OpenTelemetry.Instrumentation.AspNetCore, OpenTelemetry.Instrumentation.Http, OpenTelemetry.Exporter.Console y OpenTelemetry.Exporter.OpenTelemetryProtocol (1.21.0).
+
+    Telemetría Nativa de Microsoft.Extensions.AI en DependencyInjection.cs:
+
+    IChatClient e IEmbeddingGenerator<string, Embedding<float>> envueltos con .AsBuilder().UseOpenTelemetry(sourceName: "JobMatcherAI.AI", configure: c => c.EnableSensitiveData = false).Build(sp) para capturar tokens de entrada/salida, modelo y latencia sin exponer datos sensibles.
+
+    Diagnósticos e Instrumentación del Pipeline:
+
+    JobMatcherDiagnostics.cs: define ActivitySource "JobMatcherAI.Pipeline" y Meter "JobMatcherAI.Pipeline" con el contador jobmatcher.jobs.scraped (tags portal, status = new|duplicate) y el histograma jobmatcher.jobs.evaluated.
+    JobScrapingOrchestrator.cs: crea un span Scrape.{Portal} por portal y registra métricas new/duplicate en JobsScrapedCounter.
+    JobMatchingService.cs: crea un span EvaluatePendingJobs por lote y registra cada AiFitScore en JobsEvaluatedHistogram.
+
+    Configuración OTLP y Aspire Dashboard:
+
+    Program.cs: registra AddOpenTelemetry() con trazas y métricas de JobMatcherAI.AI, JobMatcherAI.Pipeline, ASP.NET Core, HttpClient y exportación OTLP hacia OTEL_EXPORTER_OTLP_ENDPOINT (más exportación a consola opcional vía OpenTelemetry:EnableConsoleExporter).
+    appsettings.Development.json: configurado "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4317".
+    docker-compose.yml: agregado el servicio aspire-dashboard (mcr.microsoft.com/dotnet/aspire-dashboard:9.0) en http://localhost:18888 (UI) y puerto 4317 (OTLP gRPC).
+
+    Para levantar el dashboard junto con PostgreSQL:
+
+    powershell
+    docker compose up -d
+
+    Y abre http://localhost:18888 mientras ejecutas dotnet run --project src/JobMatcherAI.Web.
