@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: jobmatcher-ai
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: jobmatcher-db
+          property: connectionString
+      - key: AI__ApiKey
+        sync: false
+      - key: AI__Model
+        value: gemini-3.5-flash-lite
+      - key: AI__EmbeddingModel
+        value: gemini-embedding-001
+
+databases:
+  - name: jobmatcher-db
+    databaseName: jobmatcher_db
+    user: jobmatcher_user
+    plan: free
