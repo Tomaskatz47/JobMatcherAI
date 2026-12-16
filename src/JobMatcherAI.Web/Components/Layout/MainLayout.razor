@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject ActiveProfileState ProfileState
 @inject IUserSessionService SessionService
+@inject ThemeService Theme
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 
@@ -16,27 +17,44 @@
                 <span class="header-label">Perfil activo</span>
                 @if (ProfileState.ProfileId is not null)
                 {
-                    <span class="badge rounded-pill text-bg-primary header-badge" title="@ProfileState.Seniority">
-                        👤 @ProfileState.ProfileName
+                    <span class="header-pill accent" title="@ProfileState.Seniority">
+                        @ProfileState.ProfileName
                     </span>
                 }
                 else
                 {
-                    <a class="badge rounded-pill text-bg-secondary header-badge text-decoration-none" href="profile">
+                    <a class="header-pill" href="profile">
                         Sin perfil · Subir CV
                     </a>
                 }
             </div>
 
-            <div class="d-flex align-items-center gap-3">
-                <a class="header-new-jobs text-decoration-none" href="matches" title="Vacantes nuevas sin revisar">
-                    <span class="header-label">Sin revisar</span>
-                    <span class="badge rounded-pill @(ProfileState.NewJobsCount > 0 ? "text-bg-danger" : "text-bg-light border")">
-                        🔔 @ProfileState.NewJobsCount @(ProfileState.NewJobsCount == 1 ? "nueva" : "nuevas")
-                    </span>
+            <div class="header-actions">
+                <a class="header-pill @(ProfileState.NewJobsCount > 0 ? "accent" : null)"
+                   href="matches" title="Vacantes nuevas sin revisar">
+                    <span>@ProfileState.NewJobsCount @(ProfileState.NewJobsCount == 1 ? "nueva" : "nuevas")</span>
                 </a>
 
-                <button type="button" class="btn btn-outline-danger btn-sm"
+                <button type="button"
+                        class="theme-toggle-btn"
+                        title="@(Theme.IsDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro")"
+                        aria-label="@(Theme.IsDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro")"
+                        @onclick="ToggleThemeAsync">
+                    @if (Theme.IsDark)
+                    {
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6m0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"/>
+                        </svg>
+                    }
+                    else
+                    {
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278"/>
+                        </svg>
+                    }
+                </button>
+
+                <button type="button" class="btn btn-sm btn-jm-danger-outline"
                         disabled="@isResetting"
                         title="Eliminar CV y reiniciar sesión"
                         @onclick="ResetSessionAsync">
@@ -44,7 +62,7 @@
                     {
                         <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
                     }
-                    🗑️ Borrar datos / Nueva sesión
+                    Borrar datos / Nueva sesión
                 </button>
             </div>
         </header>
@@ -64,17 +82,24 @@
 @code {
     private bool isResetting;
 
-    protected override void OnInitialized() => ProfileState.Changed += OnProfileStateChanged;
+    protected override void OnInitialized()
+    {
+        ProfileState.Changed += OnStateChanged;
+        Theme.Changed += OnStateChanged;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
+            await Theme.InitializeAsync();
             var sessionId = await SessionService.GetOrCreateSessionIdAsync();
             await ProfileState.EnsureLoadedForSessionAsync(sessionId);
             StateHasChanged();
         }
     }
+
+    private Task ToggleThemeAsync() => Theme.ToggleAsync();
 
     private async Task ResetSessionAsync()
     {
@@ -99,7 +124,11 @@
         }
     }
 
-    private void OnProfileStateChanged() => _ = InvokeAsync(StateHasChanged);
+    private void OnStateChanged() => _ = InvokeAsync(StateHasChanged);
 
-    public void Dispose() => ProfileState.Changed -= OnProfileStateChanged;
+    public void Dispose()
+    {
+        ProfileState.Changed -= OnStateChanged;
+        Theme.Changed -= OnStateChanged;
+    }
 }

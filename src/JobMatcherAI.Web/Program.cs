@@ -62,6 +62,7 @@ builder.Services.AddHostedService<ScheduledJobSearchService>();
 builder.Services.AddHostedService<SessionCleanupBackgroundService>();
 builder.Services.AddScoped<ActiveProfileState>();
 builder.Services.AddScoped<IUserSessionService, BrowserSessionService>();
+builder.Services.AddScoped<ThemeService>();
 builder.Services.AddSingleton<IScrapingProgressNotifier, SignalRScrapingProgressNotifier>();
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();

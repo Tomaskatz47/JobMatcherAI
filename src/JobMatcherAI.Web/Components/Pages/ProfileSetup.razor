@@ -13,25 +13,25 @@
 <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-3">
     <div>
         <h1>Mi Perfil &amp; CV</h1>
-        <p>Sube tu CV, revisa lo que extrajo la IA y ajusta las consultas de búsqueda antes de buscar.</p>
+        <p>Sube tu CV, revisa lo que extrajo la IA y ajusta las consultas de búsqueda.</p>
     </div>
     @if (profile is not null)
     {
-        <button type="button" class="btn btn-outline-danger btn-sm"
+        <button type="button" class="btn btn-sm btn-jm-danger-outline"
                 disabled="@(isAnalyzing || isSaving || isResetting)"
                 @onclick="ResetSessionAsync">
             @if (isResetting)
             {
                 <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
             }
-            🗑️ Borrar datos / Nueva sesión
+            Borrar datos / Nueva sesión
         </button>
     }
 </div>
 
 @if (errorMessage is not null)
 {
-    <div class="alert alert-danger d-flex justify-content-between align-items-start" role="alert">
+    <div class="alert jm-alert danger d-flex justify-content-between align-items-start" role="alert">
         <span>@errorMessage</span>
         <button type="button" class="btn-close" aria-label="Cerrar" @onclick="() => errorMessage = null"></button>
     </div>
@@ -39,7 +39,7 @@
 
 @if (savedMessage is not null)
 {
-    <div class="alert alert-success d-flex justify-content-between align-items-start" role="status">
+    <div class="alert jm-alert accent d-flex justify-content-between align-items-start" role="status">
         <span>@savedMessage</span>
         <button type="button" class="btn-close" aria-label="Cerrar" @onclick="() => savedMessage = null"></button>
     </div>
@@ -52,15 +52,20 @@
 
             @if (isAnalyzing)
             {
-                <div class="spinner-border text-primary mb-2" role="status" aria-hidden="true"></div>
+                <div class="spinner-border mb-2" style="color: var(--jm-accent);" role="status" aria-hidden="true"></div>
                 <div class="fw-semibold">Analizando CV con IA...</div>
-                <div class="text-muted small">Extrayendo texto, perfilando y generando embeddings. Puede tardar unos segundos.</div>
+                <div class="text-muted small">Extrayendo texto, perfilando y generando embeddings.</div>
             }
             else
             {
-                <div class="drop-zone-icon mb-1">📄</div>
+                <div class="mb-2" style="color: var(--jm-accent);">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/>
+                        <path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708z"/>
+                    </svg>
+                </div>
                 <div class="fw-semibold">Arrastra tu CV aquí o haz clic para seleccionarlo</div>
-                <div class="text-muted small">Formatos .pdf o .docx · máximo 10 MB</div>
+                <div class="text-muted small mt-1">Formatos .pdf o .docx · máximo 10 MB</div>
             }
         </div>
     </div>
@@ -70,23 +75,25 @@
 {
     @if (!isAnalyzing)
     {
-        <div class="text-center text-muted py-4">Aún no hay un perfil cargado. Sube tu CV para comenzar.</div>
+        <div class="text-center text-muted py-4">Aún no hay un perfil cargado en esta sesión. Sube tu CV para comenzar.</div>
     }
 }
 else
 {
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-lg-3">
-            <div class="stat-card"><div class="stat-label">Nombre</div><div class="stat-value">@(profile.FullName ?? "No detectado")</div></div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="stat-card"><div class="stat-label">Seniority</div><div class="stat-value">@(string.IsNullOrWhiteSpace(profile.Seniority) ? "—" : profile.Seniority)</div></div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="stat-card"><div class="stat-label">Experiencia</div><div class="stat-value">@ExperienceText</div></div>
-        </div>
-        <div class="col-6 col-lg-3">
-            <div class="stat-card"><div class="stat-label">Ubicación</div><div class="stat-value">@(profile.Location ?? "No detectada")</div></div>
+    <div class="card section-card mb-4">
+        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+            <div class="avatar-circle" aria-hidden="true">@GetInitials(profile.FullName)</div>
+            <div class="flex-grow-1 min-w-0">
+                <h2 class="h5 mb-1 fw-semibold">@(profile.FullName ?? "Candidato")</h2>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="jm-badge accent">@(string.IsNullOrWhiteSpace(profile.Seniority) ? "Seniority N/D" : profile.Seniority)</span>
+                    <span class="jm-badge">@ExperienceText</span>
+                    @if (!string.IsNullOrWhiteSpace(profile.Location))
+                    {
+                        <span class="jm-badge">@profile.Location</span>
+                    }
+                </div>
+            </div>
         </div>
     </div>
 
@@ -100,15 +107,15 @@ else
                 }
                 @foreach (var skill in skills.ToList())
                 {
-                    <span class="chip">@skill
+                    <span class="jm-chip">@skill
                         <button type="button" aria-label="Quitar @skill" @onclick="() => skills.Remove(skill)">✕</button>
                     </span>
                 }
             </div>
             <div class="input-group" style="max-width: 420px;">
-                <input class="form-control" placeholder="Agregar skill (ej. Docker)" @bind="newSkill" @bind:event="oninput"
+                <input class="form-control form-control-sm" placeholder="Agregar skill (ej. Docker)" @bind="newSkill" @bind:event="oninput"
                        @onkeydown="OnSkillKeyDown" />
-                <button type="button" class="btn btn-outline-primary" @onclick="AddSkill">Agregar</button>
+                <button type="button" class="btn btn-sm btn-jm-outline" @onclick="AddSkill">Agregar</button>
             </div>
         </div>
     </div>
@@ -120,16 +127,16 @@ else
             @for (var i = 0; i < queries.Count; i++)
             {
                 var index = i;
-                <div class="input-group mb-2">
+                <div class="input-group input-group-sm mb-2">
                     <span class="input-group-text">@(index + 1)</span>
                     <input class="form-control" value="@queries[index]" @onchange="e => queries[index] = e.Value?.ToString() ?? string.Empty" />
-                    <button type="button" class="btn btn-outline-danger" aria-label="Eliminar consulta" @onclick="() => queries.RemoveAt(index)">✕</button>
+                    <button type="button" class="btn btn-jm-danger-outline" aria-label="Eliminar consulta" @onclick="() => queries.RemoveAt(index)">✕</button>
                 </div>
             }
-            <div class="input-group mt-3" style="max-width: 520px;">
+            <div class="input-group input-group-sm mt-3" style="max-width: 520px;">
                 <input class="form-control" placeholder="Nueva consulta (ej. Backend .NET)" @bind="newQuery" @bind:event="oninput"
                        @onkeydown="OnQueryKeyDown" />
-                <button type="button" class="btn btn-outline-primary" @onclick="AddQuery">Agregar</button>
+                <button type="button" class="btn btn-jm-outline" @onclick="AddQuery">Agregar</button>
             </div>
         </div>
     </div>
@@ -137,14 +144,14 @@ else
     <details class="card section-card mb-4">
         <summary class="card-header" style="cursor: pointer;">Resumen semántico (usado para embeddings)</summary>
         <div class="card-body">
-            <p class="mb-0" style="white-space: pre-wrap;">@(string.IsNullOrWhiteSpace(profile.SemanticSummary) ? "Sin resumen." : profile.SemanticSummary)</p>
+            <p class="mb-0 small text-muted" style="white-space: pre-wrap;">@(string.IsNullOrWhiteSpace(profile.SemanticSummary) ? "Sin resumen." : profile.SemanticSummary)</p>
         </div>
     </details>
 
     <div class="card section-card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
-            <span>⏰ Búsqueda Automática Periódica</span>
-            <span class="badge @(autoSearchEnabled ? "text-bg-success" : "text-bg-secondary")">
+            <span>Búsqueda Automática Periódica</span>
+            <span class="jm-badge @(autoSearchEnabled ? "accent" : null)">
                 @(autoSearchEnabled ? "Activa" : "Inactiva")
             </span>
         </div>
@@ -152,7 +159,7 @@ else
             <div class="form-check form-switch mb-3">
                 <input class="form-check-input" type="checkbox" role="switch" id="autoSearchSwitch"
                        @bind="autoSearchEnabled" />
-                <label class="form-check-label fw-medium" for="autoSearchSwitch">
+                <label class="form-check-label fw-medium small" for="autoSearchSwitch">
                     Ejecutar scraping y evaluación IA automáticamente en segundo plano
                 </label>
             </div>
@@ -195,14 +202,14 @@ else
     </div>
 
     <div class="d-flex flex-wrap gap-2">
-        <button type="button" class="btn btn-primary" disabled="@isSaving" @onclick="SaveAsync">
+        <button type="button" class="btn btn-jm-primary" disabled="@isSaving" @onclick="SaveAsync">
             @if (isSaving)
             {
                 <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
             }
             Guardar cambios
         </button>
-        <a class="btn btn-outline-secondary" href="scraping">Ir a Búsqueda y Scraping →</a>
+        <a class="btn btn-jm-outline" href="scraping">Ir a Búsqueda y Scraping →</a>
     </div>
 }
 
@@ -236,7 +243,7 @@ else
     private string? savedMessage;
 
     private string ExperienceText =>
-        profile?.TotalYearsExperience is { } years ? $"{years:0.#} años" : "No especificada";
+        profile?.TotalYearsExperience is { } years ? $"{years:0.#} años exp." : "Exp. no especificada";
 
     private string LastAutoSearchText =>
         profile?.LastAutoSearchAt is { } dt
@@ -512,6 +519,19 @@ else
         {
             AddQuery();
         }
+    }
+
+    private static string GetInitials(string? fullName)
+    {
+        if (string.IsNullOrWhiteSpace(fullName))
+        {
+            return "CV";
+        }
+
+        var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length == 1
+            ? parts[0][..1].ToUpperInvariant()
+            : $"{char.ToUpperInvariant(parts[0][0])}{char.ToUpperInvariant(parts[^1][0])}";
     }
 
     private static List<string> Clean(IEnumerable<string> items) =>

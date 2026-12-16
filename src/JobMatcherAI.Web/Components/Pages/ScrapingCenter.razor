@@ -17,8 +17,8 @@
 
 @if (profileId is null)
 {
-    <div class="alert alert-warning">
-        Primero necesitas un perfil. <a href="profile" class="alert-link">Sube tu CV</a> para generar las consultas de búsqueda.
+    <div class="alert jm-alert accent">
+        Primero necesitas un perfil en esta sesión. <a href="profile" class="fw-semibold">Sube tu CV</a> para generar las consultas de búsqueda.
     </div>
 }
 else
@@ -26,80 +26,84 @@ else
     <div class="row g-4 mb-4">
         <div class="col-lg-7">
             <div class="card section-card h-100">
-                <div class="card-header">Portales</div>
-                <div class="card-body">
-                    <div class="row g-2">
-                        @foreach (var portal in Portals)
-                        {
-                            var isSelected = selected.Contains(portal.Source);
-                            <div class="col-sm-6">
-                                <label class="portal-option d-flex align-items-center gap-2 @(isSelected ? "selected" : null) @(portal.Supported ? null : "disabled")">
-                                    <input class="form-check-input mt-0" type="checkbox" checked="@isSelected"
-                                           disabled="@(!portal.Supported || isRunning)"
-                                           @onchange="e => TogglePortal(portal.Source, (bool)(e.Value ?? false))" />
-                                    <span class="fs-5">@portal.Icon</span>
-                                    <span class="fw-medium">@portal.Label</span>
-                                    @if (!portal.Supported)
-                                    {
-                                        <span class="badge text-bg-light border ms-auto">Próximamente</span>
-                                    }
-                                </label>
-                            </div>
-                        }
-                    </div>
+                <div class="card-header">Portales disponibles</div>
+                <div class="card-body d-flex flex-column gap-2">
+                    @foreach (var portal in Portals)
+                    {
+                        var isSelected = selected.Contains(portal.Source);
+                        <label class="portal-row @(isSelected ? "selected" : null) @(portal.Supported ? null : "disabled")">
+                            <span class="d-flex align-items-center gap-2">
+                                <span class="fw-medium">@portal.Label</span>
+                                @if (!portal.Supported)
+                                {
+                                    <span class="jm-badge">Próximamente</span>
+                                }
+                            </span>
+                            <span class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" role="switch" checked="@isSelected"
+                                       disabled="@(!portal.Supported || isRunning)"
+                                       @onchange="e => TogglePortal(portal.Source, (bool)(e.Value ?? false))" />
+                            </span>
+                        </label>
+                    }
                 </div>
             </div>
         </div>
 
         <div class="col-lg-5">
-            <div class="card section-card h-100">
+            <div class="card section-card h-100 d-flex flex-column">
                 <div class="card-header">Consultas activas <span class="text-muted fw-normal small">(@queries.Count)</span></div>
-                <div class="card-body">
-                    @if (queries.Count == 0)
-                    {
-                        <span class="text-muted small">Tu perfil no tiene consultas. <a href="profile">Agrégalas aquí</a>.</span>
-                    }
-                    @foreach (var query in queries)
-                    {
-                        <span class="chip me-1 mb-1" style="padding-right: .7rem;">@query</span>
-                    }
-                    <div class="text-muted small mt-3">Perfil: <strong>@ActiveProfile.ProfileName</strong></div>
+                <div class="card-body d-flex flex-column justify-content-between gap-3">
+                    <div>
+                        @if (queries.Count == 0)
+                        {
+                            <span class="text-muted small">Tu perfil no tiene consultas. <a href="profile">Agrégalas aquí</a>.</span>
+                        }
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var query in queries)
+                            {
+                                <span class="jm-chip">@query</span>
+                            }
+                        </div>
+                    </div>
+
+                    <div>
+                        <button type="button" class="btn btn-jm-primary btn-lg w-100 mb-2" disabled="@(!CanStart)" @onclick="StartAsync">
+                            @if (isRunning)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                                <span>Buscando y evaluando...</span>
+                            }
+                            else
+                            {
+                                <span>Iniciar Búsqueda</span>
+                            }
+                        </button>
+                        <div class="d-flex justify-content-between align-items-center small text-muted">
+                            <span>Perfil: <strong>@ActiveProfile.ProfileName</strong></span>
+                            <span class="jm-badge @(IsConnected ? "accent" : null)">
+                                @(IsConnected ? "SignalR conectado" : "SignalR desconectado")
+                            </span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
-        <button type="button" class="btn btn-primary btn-lg" disabled="@(!CanStart)" @onclick="StartAsync">
-            @if (isRunning)
-            {
-                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                <span>Buscando...</span>
-            }
-            else
-            {
-                <span>🚀 Iniciar Búsqueda</span>
-            }
-        </button>
-        <span class="small text-muted">
-            Conexión en vivo:
-            <span class="badge @(IsConnected ? "text-bg-success" : "text-bg-secondary")">@(IsConnected ? "conectada" : "desconectada")</span>
-        </span>
-    </div>
-
     @if (errorMessage is not null)
     {
-        <div class="alert alert-danger">@errorMessage</div>
+        <div class="alert jm-alert danger mb-3">@errorMessage</div>
     }
 
     @if (completed)
     {
-        <div class="alert alert-success d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="alert jm-alert accent d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
             <div>
-                <strong>¡Búsqueda finalizada!</strong>
+                <strong>Búsqueda finalizada.</strong>
                 Se guardaron <strong>@totalNewJobs</strong> vacantes nuevas y se evaluaron <strong>@totalEvaluatedJobs</strong> con IA.
             </div>
-            <a class="btn btn-success" href="matches">Ver Matches Rankeados →</a>
+            <a class="btn btn-jm-primary btn-sm" href="matches">Ver Matches Rankeados →</a>
         </div>
     }
 
@@ -107,12 +111,12 @@ else
     {
         <div class="card section-card">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <span>Progreso</span>
-                <span class="small text-muted">@progressPercent%</span>
+                <span>Progreso en vivo</span>
+                <span class="jm-badge accent">@progressPercent%</span>
             </div>
             <div class="card-body">
                 <div class="progress mb-3" role="progressbar" aria-valuenow="@progressPercent" aria-valuemin="0" aria-valuemax="100">
-                    <div class="progress-bar @(isRunning ? "progress-bar-striped progress-bar-animated" : "bg-success")"
+                    <div class="progress-bar progress-bar-cyan @(isRunning ? "progress-bar-striped progress-bar-animated" : null)"
                          style="width: @(progressPercent)%"></div>
                 </div>
                 <div class="progress-console">
@@ -135,17 +139,17 @@ else
 }
 
 @code {
-    private sealed record PortalOption(PortalSource Source, string Icon, string Label, bool Supported);
+    private sealed record PortalOption(PortalSource Source, string Label, bool Supported);
 
     private sealed record LogEntry(DateTime Time, string Portal, string Message, int JobsFound, bool IsError);
 
     private static readonly PortalOption[] Portals =
     [
-        new(PortalSource.GetOnBoard, "🚀", "GetOnBoard", true),
-        new(PortalSource.Bumeran, "🏢", "Bumeran", true),
-        new(PortalSource.LinkedIn, "💼", "LinkedIn", true),
-        new(PortalSource.Indeed, "🔎", "Indeed", false),
-        new(PortalSource.ZonaJobs, "📋", "ZonaJobs", true)
+        new(PortalSource.GetOnBoard, "GetOnBoard", true),
+        new(PortalSource.Bumeran, "Bumeran", true),
+        new(PortalSource.ZonaJobs, "ZonaJobs", true),
+        new(PortalSource.LinkedIn, "LinkedIn", true),
+        new(PortalSource.Indeed, "Indeed", false)
     ];
 
     private readonly HashSet<PortalSource> selected = [PortalSource.GetOnBoard, PortalSource.Bumeran];
@@ -327,7 +331,7 @@ else
         if (isPortalDone && selected.Any(s => s.ToString().Equals(portal, StringComparison.OrdinalIgnoreCase)))
         {
             finishedPortals.Add(portal);
-            progressPercent = Math.Min(95, finishedPortals.Count * 100 / Math.Max(1, selected.Count));
+            progressPercent = Math.Min(90, finishedPortals.Count * 100 / Math.Max(1, selected.Count));
         }
 
         AddLog(portal, message, count, message.StartsWith("Error", StringComparison.OrdinalIgnoreCase));

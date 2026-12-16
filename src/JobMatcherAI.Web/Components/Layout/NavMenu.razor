@@ -7,27 +7,41 @@
 </div>
 
 <nav class="side-nav" aria-label="Navegación principal">
-    @foreach (var item in Items)
-    {
-        <a class="side-link @(IsActive(item.Href) ? "active" : null)" href="@item.Href">
-            <span class="side-icon" aria-hidden="true">@item.Icon</span>
-            <span class="side-label">@item.Label</span>
-        </a>
-    }
+    <a class="side-link @(IsActive("profile") ? "active" : null)" href="profile">
+        <span class="side-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M14 4.5V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5zm-3 0A1.5 1.5 0 0 1 9.5 3V1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.5z"/>
+                <path d="M4.5 8a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5m0 2a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5m0 2a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1H5a.5.5 0 0 1-.5-.5"/>
+            </svg>
+        </span>
+        <span class="side-label">Mi Perfil &amp; CV</span>
+    </a>
+
+    <a class="side-link @(IsActive("scraping") ? "active" : null)" href="scraping">
+        <span class="side-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/>
+            </svg>
+        </span>
+        <span class="side-label">Búsqueda y Scraping</span>
+    </a>
+
+    <a class="side-link @(IsActive("matches") ? "active" : null)" href="matches">
+        <span class="side-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/>
+                <path d="M8 13A5 5 0 1 1 8 3a5 5 0 0 1 0 10m0 1A6 6 0 1 0 8 2a6 6 0 0 0 0 12"/>
+                <path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6m0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/>
+                <path d="M9.5 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"/>
+            </svg>
+        </span>
+        <span class="side-label">Matches y Postulaciones</span>
+    </a>
 </nav>
 
-<div class="side-footer">Clean Architecture · .NET 10</div>
+<div class="side-footer">Dark Teal · Arctic Cyan</div>
 
 @code {
-    private sealed record NavItem(string Href, string Icon, string Label);
-
-    private static readonly NavItem[] Items =
-    [
-        new("profile", "📄", "Mi Perfil & CV"),
-        new("scraping", "🛰️", "Búsqueda y Scraping"),
-        new("matches", "🎯", "Matches y Postulaciones")
-    ];
-
     protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
 
     private bool IsActive(string href)

@@ -12,7 +12,7 @@
         <h1>Matches y Postulaciones</h1>
         <p>Vacantes rankeadas por compatibilidad con tu perfil. Revisa, postula o descarta.</p>
     </div>
-    <button type="button" class="btn btn-primary"
+    <button type="button" class="btn btn-jm-primary"
             disabled="@(isEvaluating || isLoading || ActiveProfile.ProfileId is null)"
             @onclick="EvaluatePendingAsync">
         @if (isEvaluating)
@@ -22,14 +22,14 @@
         }
         else
         {
-            <span>✨ Evaluar vacantes pendientes</span>
+            <span>Evaluar vacantes pendientes</span>
         }
     </button>
 </div>
 
 @if (infoMessage is not null)
 {
-    <div class="alert alert-info d-flex justify-content-between align-items-start" role="status">
+    <div class="alert jm-alert accent d-flex justify-content-between align-items-start" role="status">
         <span>@infoMessage</span>
         <button type="button" class="btn-close" aria-label="Cerrar" @onclick="() => infoMessage = null"></button>
     </div>
@@ -119,10 +119,10 @@
             </div>
 
             <div class="col-6 col-md-2 d-flex gap-2 justify-content-md-end">
-                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="ClearFilters">
+                <button type="button" class="btn btn-jm-outline btn-sm" @onclick="ClearFilters">
                     Limpiar filtros
                 </button>
-                <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="ReloadAsync" title="Actualizar">
+                <button type="button" class="btn btn-jm-outline btn-sm" @onclick="ReloadAsync" title="Actualizar">
                     ↻
                 </button>
             </div>
@@ -164,7 +164,7 @@ else
 
 @if (errorMessage is not null)
 {
-    <div class="alert alert-danger mt-3">@errorMessage</div>
+    <div class="alert jm-alert danger mt-3">@errorMessage</div>
 }
 
 @code {
