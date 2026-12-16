@@ -68,30 +68,22 @@ public sealed class JobScrapingOrchestrator(
             return;
         }
 
-        var candidatesByHash = new Dictionary<string, (ScrapedJobDto Dto, string Hash)>(
-            StringComparer.Ordinal);
-
-        foreach (var dto in allScrapedJobs)
-        {
-            var hash = JobPosting.ComputeHash(dto.Company, dto.Title, dto.Location);
-            candidatesByHash.TryAdd(hash, (dto, hash));
-        }
-
-        var candidateHashes = candidatesByHash.Keys.ToList();
-        var existingHashes = await dbContext.JobPostings
+        var seenHashes = await dbContext.JobPostings
             .AsNoTracking()
-            .Where(j => candidateHashes.Contains(j.ContentHash))
+            .Where(j => j.CandidateProfileId == candidateProfileId)
             .Select(j => j.ContentHash)
             .ToHashSetAsync(StringComparer.Ordinal, ct);
 
         var now = DateTime.UtcNow;
         var newPostings = new List<JobPosting>();
+        var duplicateCount = 0;
 
-        foreach (var (hash, entry) in candidatesByHash)
+        foreach (var dto in allScrapedJobs)
         {
-            var dto = entry.Dto;
-            if (existingHashes.Contains(hash))
+            var hash = JobPosting.ComputeHash(dto.Company, dto.Title, dto.Location);
+            if (!seenHashes.Add(hash))
             {
+                duplicateCount++;
                 JobMatcherDiagnostics.JobsScrapedCounter.Add(
                     1,
                     new KeyValuePair<string, object?>("portal", dto.Source.ToString()),
@@ -102,6 +94,7 @@ public sealed class JobScrapingOrchestrator(
             newPostings.Add(new JobPosting
             {
                 Id = Guid.NewGuid(),
+                CandidateProfileId = candidateProfileId,
                 ExternalId = dto.ExternalId,
                 ContentHash = hash,
                 Source = dto.Source,
@@ -121,13 +114,13 @@ public sealed class JobScrapingOrchestrator(
         if (newPostings.Count == 0)
         {
             logger.LogInformation(
-                "Las {Total} vacantes extraídas ya existían en la base de datos.",
-                candidatesByHash.Count);
+                "Las {Total} vacantes extraídas ya existían o estaban duplicadas entre portales.",
+                allScrapedJobs.Count);
 
             await progressNotifier.NotifyProgressAsync(
                 candidateProfileId,
                 "Deduplicación",
-                $"{candidatesByHash.Count} ofertas únicas encontradas; todas ya existían, 0 nuevas guardadas.",
+                $"{allScrapedJobs.Count} ofertas procesadas: {duplicateCount} duplicadas descartadas, 0 nuevas guardadas.",
                 0,
                 ct);
             return;
@@ -149,14 +142,14 @@ public sealed class JobScrapingOrchestrator(
         await progressNotifier.NotifyProgressAsync(
             candidateProfileId,
             "Deduplicación",
-            $"{candidatesByHash.Count} ofertas únicas: {candidatesByHash.Count - newPostings.Count} duplicadas descartadas, {newPostings.Count} nuevas guardadas.",
+            $"{allScrapedJobs.Count} ofertas procesadas: {duplicateCount} duplicadas descartadas, {newPostings.Count} nuevas guardadas.",
             newPostings.Count,
             ct);
 
         logger.LogInformation(
             "Pipeline de scraping completado: {NewCount} vacantes nuevas guardadas ({DuplicateCount} duplicadas omitidas).",
             newPostings.Count,
-            candidatesByHash.Count - newPostings.Count);
+            duplicateCount);
     }
 
     private async Task GenerateJobEmbeddingsAsync(

@@ -54,12 +54,19 @@ public sealed class ActiveProfileState(IServiceScopeFactory scopeFactory)
                     ? "Perfil sin nombre"
                     : profile.FullName;
                 Seniority = profile.Seniority;
+
+                NewJobsCount = await db.JobPostings
+                    .AsNoTracking()
+                    .CountAsync(
+                        j => j.CandidateProfileId == profile.Id && j.Status == ApplicationStatus.New,
+                        ct);
             }
             else
             {
                 ProfileId = null;
                 ProfileName = null;
                 Seniority = null;
+                NewJobsCount = 0;
             }
         }
         else
@@ -67,11 +74,8 @@ public sealed class ActiveProfileState(IServiceScopeFactory scopeFactory)
             ProfileId = null;
             ProfileName = null;
             Seniority = null;
+            NewJobsCount = 0;
         }
-
-        NewJobsCount = await db.JobPostings
-            .AsNoTracking()
-            .CountAsync(j => j.Status == ApplicationStatus.New, ct);
 
         Changed?.Invoke();
     }

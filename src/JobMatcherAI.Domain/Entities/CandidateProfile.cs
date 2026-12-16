@@ -49,5 +49,7 @@ public class CandidateProfile
 
     public DateTime LastAccessedAt { get; set; } = DateTime.UtcNow;
 
+    public ICollection<JobPosting> JobPostings { get; set; } = new List<JobPosting>();
+
     public ICollection<JobMatchEvaluation> MatchEvaluations { get; set; } = new List<JobMatchEvaluation>();
 }

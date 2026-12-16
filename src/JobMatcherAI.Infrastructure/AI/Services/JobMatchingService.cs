@@ -48,7 +48,7 @@ public sealed class JobMatchingService(
 
         var candidates = await dbContext.JobPostings
             .AsNoTracking()
-            .Where(j => j.Embedding != null)
+            .Where(j => j.CandidateProfileId == candidateProfileId && j.Embedding != null)
             .Where(j => !dbContext.JobMatchEvaluations
                 .Any(e => e.CandidateProfileId == candidateProfileId && e.JobPostingId == j.Id))
             .OrderBy(j => ((Vector)(object)j.Embedding!).CosineDistance(profileVector))

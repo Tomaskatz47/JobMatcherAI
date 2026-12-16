@@ -134,6 +134,12 @@
 {
     <div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></div>
 }
+else if (ActiveProfile.ProfileId is null)
+{
+    <div class="text-center text-muted py-5">
+        No hay un perfil activo en esta sesión. <a href="profile">Sube tu CV</a> para comenzar a buscar y evaluar vacantes.
+    </div>
+}
 else if (items.Count == 0)
 {
     <div class="text-center text-muted py-5">
@@ -260,11 +266,19 @@ else
 
         try
         {
+            items.Clear();
+
+            if (ActiveProfile.ProfileId is not { } profileId)
+            {
+                return;
+            }
+
             await using var scope = ScopeFactory.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
             var postings = await db.JobPostings
                 .AsNoTracking()
+                .Where(j => j.CandidateProfileId == profileId)
                 .OrderByDescending(j => j.ScrapedAt)
                 .Take(1000)
                 .Select(j => new
@@ -274,16 +288,11 @@ else
                 })
                 .ToListAsync();
 
-            var evaluations = new Dictionary<Guid, JobMatchEvaluation>();
-            if (ActiveProfile.ProfileId is { } profileId)
-            {
-                evaluations = await db.JobMatchEvaluations
-                    .AsNoTracking()
-                    .Where(e => e.CandidateProfileId == profileId)
-                    .ToDictionaryAsync(e => e.JobPostingId);
-            }
+            var evaluations = await db.JobMatchEvaluations
+                .AsNoTracking()
+                .Where(e => e.CandidateProfileId == profileId)
+                .ToDictionaryAsync(e => e.JobPostingId);
 
-            items.Clear();
             foreach (var p in postings)
             {
                 evaluations.TryGetValue(p.Id, out var eval);
@@ -412,11 +421,16 @@ else
 
         try
         {
+            if (ActiveProfile.ProfileId is not { } profileId)
+            {
+                return;
+            }
+
             await using var scope = ScopeFactory.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
 
             await db.JobPostings
-                .Where(j => j.Id == change.JobId)
+                .Where(j => j.Id == change.JobId && j.CandidateProfileId == profileId)
                 .ExecuteUpdateAsync(s => s.SetProperty(j => j.Status, change.Status));
 
             items.FirstOrDefault(i => i.JobId == change.JobId)?.Status = change.Status;

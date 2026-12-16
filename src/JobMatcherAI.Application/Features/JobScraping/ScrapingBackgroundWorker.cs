@@ -64,7 +64,9 @@ public sealed class ScrapingBackgroundWorker(
 
             var totalNewJobs = await dbContext.JobPostings
                 .AsNoTracking()
-                .CountAsync(j => j.ScrapedAt >= startedAt, stoppingToken);
+                .CountAsync(
+                    j => j.CandidateProfileId == request.CandidateProfileId && j.ScrapedAt >= startedAt,
+                    stoppingToken);
 
             await notifier.NotifyProgressAsync(
                 request.CandidateProfileId,

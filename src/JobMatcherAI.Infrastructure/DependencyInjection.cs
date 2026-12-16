@@ -132,6 +132,7 @@ public static class DependencyInjection
 
         services.AddScoped<IJobPortalScraper, GetOnBoardApiScraper>();
         services.AddScoped<IJobPortalScraper, BumeranPlaywrightScraper>();
+        services.AddScoped<IJobPortalScraper, ZonaJobsPlaywrightScraper>();
         services.AddScoped<IJobPortalScraper, LinkedInGuestScraper>();
         services.AddScoped<IJobScrapingOrchestrator, JobScrapingOrchestrator>();
 

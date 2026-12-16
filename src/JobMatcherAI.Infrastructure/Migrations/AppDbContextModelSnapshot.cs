@@ -168,6 +168,9 @@ namespace JobMatcherAI.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Company")
                         .IsRequired()
                         .HasMaxLength(250)
@@ -225,13 +228,13 @@ namespace JobMatcherAI.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ContentHash")
-                        .IsUnique();
-
                     b.HasIndex("Embedding");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Embedding"), "hnsw");
                     NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Embedding"), new[] { "vector_cosine_ops" });
+
+                    b.HasIndex("CandidateProfileId", "ContentHash")
+                        .IsUnique();
 
                     b.ToTable("JobPostings");
                 });
@@ -255,8 +258,21 @@ namespace JobMatcherAI.Infrastructure.Migrations
                     b.Navigation("JobPosting");
                 });
 
+            modelBuilder.Entity("JobMatcherAI.Domain.Entities.JobPosting", b =>
+                {
+                    b.HasOne("JobMatcherAI.Domain.Entities.CandidateProfile", "CandidateProfile")
+                        .WithMany("JobPostings")
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+                });
+
             modelBuilder.Entity("JobMatcherAI.Domain.Entities.CandidateProfile", b =>
                 {
+                    b.Navigation("JobPostings");
+
                     b.Navigation("MatchEvaluations");
                 });
 

@@ -1,12 +1,16 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using JobMatcherAI.Domain.Enums;
 
 namespace JobMatcherAI.Domain.Entities;
 
-public class JobPosting
+public partial class JobPosting
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+
+    public Guid CandidateProfileId { get; set; }
 
     public string? ExternalId { get; set; }
 
@@ -39,6 +43,8 @@ public class JobPosting
 
     public ApplicationStatus Status { get; set; } = ApplicationStatus.New;
 
+    public CandidateProfile CandidateProfile { get; set; } = null!;
+
     public ICollection<JobMatchEvaluation> MatchEvaluations { get; set; } = new List<JobMatchEvaluation>();
 
     public static string ComputeHash(string company, string title, string? location)
@@ -46,15 +52,43 @@ public class JobPosting
         ArgumentNullException.ThrowIfNull(company);
         ArgumentNullException.ThrowIfNull(title);
 
-        var normalizedCompany = company.Trim().ToLowerInvariant();
-        var normalizedTitle = title.Trim().ToLowerInvariant();
-        var normalizedLocation = (location ?? string.Empty).Trim().ToLowerInvariant();
+        var normalizedCompany = NormalizeHashSegment(company);
+        var normalizedTitle = NormalizeHashSegment(title);
+        var normalizedLocation = NormalizeHashSegment(location);
 
         var payload = $"{normalizedCompany}|{normalizedTitle}|{normalizedLocation}";
         var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes(payload));
 
         return Convert.ToHexStringLower(hashBytes);
     }
+
+    private static string NormalizeHashSegment(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            return string.Empty;
+        }
+
+        var decomposed = input.Normalize(NormalizationForm.FormD);
+        var sb = new StringBuilder(decomposed.Length);
+        foreach (var ch in decomposed)
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
+            {
+                sb.Append(ch);
+            }
+        }
+
+        var lower = sb.ToString().Normalize(NormalizationForm.FormC).ToLowerInvariant();
+        var cleaned = NonAlphanumericRegex().Replace(lower, " ");
+        return WhitespaceRegex().Replace(cleaned, " ").Trim();
+    }
+
+    [GeneratedRegex(@"[^a-z0-9\s]")]
+    private static partial Regex NonAlphanumericRegex();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex WhitespaceRegex();
 
     public static string NormalizeCountry(string? rawLocation, PortalSource source)
     {
@@ -93,7 +127,7 @@ public class JobPosting
             }
         }
 
-        if (source == PortalSource.Bumeran)
+        if (source is PortalSource.Bumeran or PortalSource.ZonaJobs)
         {
             return "Argentina";
         }

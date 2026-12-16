@@ -17,8 +17,13 @@ public class JobPostingConfiguration : IEntityTypeConfiguration<JobPosting>
             .HasMaxLength(64)
             .IsRequired();
 
-        builder.HasIndex(x => x.ContentHash)
+        builder.HasIndex(x => new { x.CandidateProfileId, x.ContentHash })
             .IsUnique();
+
+        builder.HasOne(x => x.CandidateProfile)
+            .WithMany(x => x.JobPostings)
+            .HasForeignKey(x => x.CandidateProfileId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.Property(x => x.Source)
             .IsRequired();
