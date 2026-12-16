@@ -28,7 +28,6 @@ builder.Services.AddInfrastructure(builder.Configuration);
 
 var otlpEndpoint = builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]
     ?? Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT");
-var enableConsoleExporter = builder.Configuration.GetValue<bool>("OpenTelemetry:EnableConsoleExporter");
 
 builder.Services.AddOpenTelemetry()
     .ConfigureResource(resource => resource.AddService("JobMatcherAI.Web"))
@@ -44,11 +43,6 @@ builder.Services.AddOpenTelemetry()
         {
             tracing.AddOtlpExporter(options => options.Endpoint = new Uri(otlpEndpoint));
         }
-
-        if (enableConsoleExporter)
-        {
-            tracing.AddConsoleExporter();
-        }
     })
     .WithMetrics(metrics =>
     {
@@ -61,11 +55,6 @@ builder.Services.AddOpenTelemetry()
         if (!string.IsNullOrWhiteSpace(otlpEndpoint))
         {
             metrics.AddOtlpExporter(options => options.Endpoint = new Uri(otlpEndpoint));
-        }
-
-        if (enableConsoleExporter)
-        {
-            metrics.AddConsoleExporter();
         }
     });
 builder.Services.AddSignalR();

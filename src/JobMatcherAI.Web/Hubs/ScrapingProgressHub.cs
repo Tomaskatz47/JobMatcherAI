@@ -9,10 +9,4 @@ public sealed class ScrapingProgressHub : Hub
         ArgumentException.ThrowIfNullOrWhiteSpace(profileId);
         return Groups.AddToGroupAsync(Context.ConnectionId, profileId);
     }
-
-    public Task LeaveProfileGroup(string profileId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(profileId);
-        return Groups.RemoveFromGroupAsync(Context.ConnectionId, profileId);
-    }
 }

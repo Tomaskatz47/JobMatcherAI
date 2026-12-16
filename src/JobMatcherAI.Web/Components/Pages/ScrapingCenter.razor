@@ -303,7 +303,7 @@ else
         {
             await EnsureConnectionAsync();
 
-            var request = new ScrapingJobRequest(id, selected.ToList(), hub?.ConnectionId);
+            var request = new ScrapingJobRequest(id, selected.ToList());
             await TaskQueue.QueueScrapingJobAsync(request);
             AddLog("Pipeline", $"Búsqueda encolada para {selected.Count} portal(es) y {queries.Count} consulta(s).", 0, false);
         }
