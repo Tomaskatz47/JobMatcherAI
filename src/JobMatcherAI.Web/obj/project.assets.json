@@ -1093,22 +1093,6 @@
           }
         }
       },
-      "OpenTelemetry.Exporter.Console/1.21.0": {
-        "type": "package",
-        "dependencies": {
-          "OpenTelemetry": "1.21.0"
-        },
-        "compile": {
-          "lib/net10.0/OpenTelemetry.Exporter.Console.dll": {
-            "related": ".dll.sigstore.json;.xml"
-          }
-        },
-        "runtime": {
-          "lib/net10.0/OpenTelemetry.Exporter.Console.dll": {
-            "related": ".dll.sigstore.json;.xml"
-          }
-        }
-      },
       "OpenTelemetry.Exporter.OpenTelemetryProtocol/1.21.0": {
         "type": "package",
         "dependencies": {
@@ -3987,33 +3971,6 @@
         "opentelemetry.api.providerbuilderextensions.nuspec"
       ]
     },
-    "OpenTelemetry.Exporter.Console/1.21.0": {
-      "sha512": "J8XbCU0TP+ULX9s+MGRe/iIvy5FZAi1J2YB3LyyxcYqH+nzDuUWEsTbzbL/jwqr3V/2njv564wK2NM1tn7OrfA==",
-      "type": "package",
-      "path": "opentelemetry.exporter.console/1.21.0",
-      "files": [
-        ".nupkg.metadata",
-        ".signature.p7s",
-        "LICENSE.TXT",
-        "README.md",
-        "THIRD-PARTY-NOTICES.TXT",
-        "lib/net10.0/OpenTelemetry.Exporter.Console.dll",
-        "lib/net10.0/OpenTelemetry.Exporter.Console.dll.sigstore.json",
-        "lib/net10.0/OpenTelemetry.Exporter.Console.xml",
-        "lib/net11.0/OpenTelemetry.Exporter.Console.dll",
-        "lib/net11.0/OpenTelemetry.Exporter.Console.dll.sigstore.json",
-        "lib/net11.0/OpenTelemetry.Exporter.Console.xml",
-        "lib/net462/OpenTelemetry.Exporter.Console.dll",
-        "lib/net462/OpenTelemetry.Exporter.Console.dll.sigstore.json",
-        "lib/net462/OpenTelemetry.Exporter.Console.xml",
-        "lib/netstandard2.0/OpenTelemetry.Exporter.Console.dll",
-        "lib/netstandard2.0/OpenTelemetry.Exporter.Console.dll.sigstore.json",
-        "lib/netstandard2.0/OpenTelemetry.Exporter.Console.xml",
-        "opentelemetry-icon-color.png",
-        "opentelemetry.exporter.console.1.21.0.nupkg.sha512",
-        "opentelemetry.exporter.console.nuspec"
-      ]
-    },
     "OpenTelemetry.Exporter.OpenTelemetryProtocol/1.21.0": {
       "sha512": "Xo/3lqiZhv+an00t5N9Jxt3U2vIOcY6/bu0wo5LiQrrRIwd/8dv9FdlIVB3k3ypiyG1VkbCXhWH1tiC48HQS4w==",
       "type": "package",
@@ -4821,7 +4778,6 @@
       "Microsoft.AspNetCore.App.Internal.Assets >= 10.0.12",
       "Microsoft.AspNetCore.SignalR.Client >= 10.*",
       "Microsoft.EntityFrameworkCore.Design >= 10.*",
-      "OpenTelemetry.Exporter.Console >= 1.21.0",
       "OpenTelemetry.Exporter.OpenTelemetryProtocol >= 1.21.0",
       "OpenTelemetry.Extensions.Hosting >= 1.21.0",
       "OpenTelemetry.Instrumentation.AspNetCore >= 1.21.0",
@@ -4902,10 +4858,6 @@
             "suppressParent": "All",
             "target": "Package",
             "version": "[10.*, )"
-          },
-          "OpenTelemetry.Exporter.Console": {
-            "target": "Package",
-            "version": "[1.21.0, )"
           },
           "OpenTelemetry.Exporter.OpenTelemetryProtocol": {
             "target": "Package",

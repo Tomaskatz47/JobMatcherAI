@@ -1166,10 +1166,6 @@
               "target": "Package",
               "version": "[10.*, )"
             },
-            "OpenTelemetry.Exporter.Console": {
-              "target": "Package",
-              "version": "[1.21.0, )"
-            },
             "OpenTelemetry.Exporter.OpenTelemetryProtocol": {
               "target": "Package",
               "version": "[1.21.0, )"
